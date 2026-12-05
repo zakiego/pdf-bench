@@ -1,0 +1,5 @@
+{"name":"pdf-bench/php","type":"project","require":{
+        "smalot/pdfparser": "^2.14",
+        "setasign/fpdi": "^2.6",
+        "setasign/fpdf": "^1.9"
+    }}
