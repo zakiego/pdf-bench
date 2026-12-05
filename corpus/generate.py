@@ -261,6 +261,51 @@ def gen_shuffled(name: str, pages: int, seed: int) -> None:
     write_truth(name, "\n".join(truth))
 
 
+def gen_bigscan(name: str, pages: int, seed: int) -> None:
+    """About 200 MB like a scanned book: one large unique JPEG per page, with the
+    page's words in an invisible text layer on top, the way OCR software saves scans."""
+    import io
+
+    import numpy as np
+    from PIL import Image, ImageDraw
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen.canvas import Canvas
+
+    rng = random.Random(seed)
+    nrng = np.random.default_rng(seed)
+    w, h = A4
+    px_w, px_h = 2480, 3508  # A4 at 300 DPI, a common scan setting
+    c = Canvas(str(OUT / f"{name}.pdf"), pagesize=A4, pageCompression=1)
+    c.setTitle(name)
+    truth = []
+    for _ in range(pages):
+        lines = [l for p in wrap_lines(rng, 5, "Helvetica", 11, w - 40 * mm) for l in p]
+        # Paper-colored noise with dark text-like bands, saved as a fresh JPEG per page.
+        paper = nrng.normal(236, 14, (px_h, px_w, 3)).clip(0, 255).astype("uint8")
+        img = Image.fromarray(paper, "RGB")
+        draw = ImageDraw.Draw(img)
+        for i, line in enumerate(lines[:60]):
+            y = 300 + i * 52
+            draw.rectangle([236, y, 236 + 30 * len(" ".join(line)), y + 22], fill=(60, 60, 64))
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=85)
+        buf.seek(0)
+        c.drawImage(ImageReader(buf), 0, 0, w, h)
+        t = c.beginText()
+        t.setTextRenderMode(3)  # invisible, like an OCR layer
+        t.setFont("Helvetica", 11)
+        y = h - 25 * mm
+        for line in lines[:60]:
+            t.setTextOrigin(20 * mm, y)
+            t.textOut(" ".join(line))
+            y -= 13
+        c.drawText(t)
+        truth.append(" ".join(" ".join(l) for l in lines[:60]))
+        c.showPage()
+    c.save()
+    write_truth(name, "\n".join(truth))
+
+
 def gen_robustness() -> None:
     paper = DOWNLOAD / "1706.03762v7"
     data = paper.read_bytes()
@@ -290,6 +335,8 @@ GENERATORS = {
     "shuffled": lambda: gen_shuffled("shuffled", pages=10, seed=6),
     "huge": lambda: gen_prose("huge", pages=2000, seed=4),
     "robustness": gen_robustness,
+    "bigtext": lambda: gen_prose("bigtext", pages=60000, seed=8),  # about 100 MB of text
+    "bigscan": lambda: gen_bigscan("bigscan", pages=72, seed=7),  # about 200 MB of scans
 }
 
 

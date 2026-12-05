@@ -42,6 +42,10 @@ DOCS = {
         Doc("iso", DL / "PDF32000_2008.pdf", 756, "real", "ISO 32000-1 spec (RC4 encrypted)", None,
             "Adobe's free copy of the PDF 1.7 spec; empty user password, RC4, owner-locked against copying"),
         Doc("huge", GEN / "huge.pdf", 2000, "stress", "2,000 generated pages", GEN / "huge.txt"),
+        Doc("bigtext", GEN / "bigtext.pdf", 60000, "stress", "100 MB, 60,000 text pages", GEN / "bigtext.txt",
+            "Generated prose, every page unique"),
+        Doc("bigscan", GEN / "bigscan.pdf", 72, "stress", "200 MB scanned book", GEN / "bigscan.txt",
+            "One 300 DPI JPEG per page with an invisible OCR text layer"),
         Doc("truncated", GEN / "truncated.pdf", 15, "robustness", "arXiv paper cut at 90%", None,
             "No xref table or trailer; needs a recovery parse"),
         Doc("aes256", GEN / "aes256.pdf", 142, "robustness", "IRS Pub 17, AES-256 encrypted", None,
@@ -49,8 +53,8 @@ DOCS = {
     ]
 }
 
-TEXT_DOCS = ["prose", "unicode", "columns", "tables", "nospaces", "shuffled", "arxiv", "irs", "iso", "huge", "truncated", "aes256"]
-RENDER_DOCS = ["arxiv", "irs", "iso"]
+TEXT_DOCS = ["prose", "unicode", "columns", "tables", "nospaces", "shuffled", "arxiv", "irs", "iso", "huge", "bigtext", "bigscan", "truncated", "aes256"]
+RENDER_DOCS = ["arxiv", "irs", "iso", "bigscan"]
 MERGE_SET = ["arxiv", "irs", "huge"]
 MERGE_ID = "arxiv+irs+huge"
 MERGE_PAGES = sum(DOCS[d].pages for d in MERGE_SET)
