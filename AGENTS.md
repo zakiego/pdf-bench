@@ -20,4 +20,4 @@ Benchmark of PDF libraries across languages. Read `README.md` for what it measur
 
 ## Deploy
 
-The site is a Cloudflare Pages project `pdf-bench` on the Zakiego Lab account, served at pdf-bench.zakiego.com. Deploy with `npx wrangler pages deploy site --project-name pdf-bench`.
+The site is a Worker named `pdf-bench` that serves `site/` as static assets (`wrangler.jsonc`), on the Zakiego Lab Cloudflare account, at pdf-bench.zakiego.com. Deploy with `npx wrangler deploy` logged in to that account. After changing results, run `uv run bench/score.py` first so `site/results.json` is fresh.
