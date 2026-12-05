@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pdf-bench: PDF libraries compared across 8 languages</title>
+  <meta name="description" content="Speed, text accuracy and broken-file handling for 40+ PDF libraries in Python, Rust, Go, JavaScript, Java, Swift, Ruby and C, measured on the same files.">
+  <link rel="canonical" href="https://pdf-bench.zakiego.com/">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#08090a">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="pdf-bench">
+  <meta property="og:title" content="pdf-bench: PDF libraries compared across 8 languages">
+  <meta property="og:description" content="Speed, text accuracy and broken-file handling for 40+ PDF libraries, measured on the same files.">
+  <meta property="og:url" content="https://pdf-bench.zakiego.com/">
+  <meta property="og:image" content="https://pdf-bench.zakiego.com/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="pdf-bench: bar chart of PDF text extraction speed by library">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://pdf-bench.zakiego.com/og.png">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css?v=2">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"Dataset","name":"pdf-bench","description":"Benchmark of PDF processing libraries across programming languages: text extraction, rendering, merging, accuracy and robustness.","url":"https://pdf-bench.zakiego.com/","license":"https://opensource.org/licenses/MIT","creator":{"@type":"Person","name":"zakiego"}}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#results">Skip to results</a>
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href="/" aria-label="pdf-bench home">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>
+        pdf-bench
+      </a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#leaderboard">Results</a>
+        <a href="#speed">Speed</a>
+        <a href="#accuracy">Accuracy</a>
+        <a href="#method">Method</a>
+        <a class="gh" href="https://github.com/zakiego/pdf-bench" aria-label="Source on GitHub">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2 0 1.9 1.2 1.9 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8 0 3.2.9.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1 .9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"/></svg>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 32 32">
+      <!-- A page with a folded corner whose lines become bars of a chart -->
+      <path d="M7 3h13l6 6v20H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M20 3v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="11" y="13" width="11" height="2.6" rx="1.3" fill="currentColor"/>
+      <rect x="11" y="18" width="7" height="2.6" rx="1.3" fill="currentColor" opacity=".7"/>
+      <rect x="11" y="23" width="4" height="2.6" rx="1.3" fill="currentColor" opacity=".45"/>
+    </symbol>
+  </svg>
+
+  <main>
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <h1 id="headline">PDF libraries tested on the same files</h1>
+        <p class="lead">Speed, text accuracy and broken-file handling, measured one library at a time on an Apple M4</p>
+        <div class="ctas">
+          <a class="btn primary" href="#leaderboard">See results</a>
+          <a class="btn" href="https://github.com/zakiego/pdf-bench">Run it yourself</a>
+        </div>
+      </div>
+      <figure class="stage" aria-labelledby="stage-cap">
+        <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+        <div class="stage-head">
+          <span id="stage-cap">Extract all text from 2,000 pages</span>
+          <span class="muted" id="stage-unit">pages per second</span>
+        </div>
+        <ol class="race" id="race"></ol>
+        <div class="legend" id="legend-hero"></div>
+      </figure>
+    </section>
+
+    <section id="results" class="band">
+      <div class="wrap">
+        <div class="stats" id="stats"></div>
+      </div>
+    </section>
+
+    <section id="findings" class="band">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2>What stood out</h2>
+        </div>
+        <ul class="takeaways">
+          <li><b>Rust leads on plain text</b><span>oxidize-pdf read 14,700 pages a second, but it can't open the RC4-encrypted spec</span></li>
+          <li><b>Most extractors follow file order</b><span>Only 10 of 34 read shuffled lines top to bottom; only Poppler and PyMuPDF4LLM get every test right</span></li>
+          <li><b>Missing spaces trip up 6 libraries</b><span>lopdf, pdf_oxide, pdfplumber, @libpdf/core and both Go readers glue words together</span></li>
+          <li><b>MuPDF and PDFium never broke</b><span>Every wrapper of either engine opened all three hard files; no pure Python reader recovered the truncated one</span></li>
+          <li><b>PDFKit merges slowly</b><span>60 seconds for 2,157 pages, where pdfium-render takes 0.13 seconds</span></li>
+          <li><b>Bun speeds up pdf.js</b><span>The same 2,000-page extraction ran 1.7 times faster than on Node</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="leaderboard" class="band">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2>Results</h2>
+          <p class="muted">Click a column to sort</p>
+        </div>
+        <div class="filters" id="filters" role="group" aria-label="Filter by language"></div>
+        <div class="table-wrap">
+          <table class="lb" id="lb">
+            <thead>
+              <tr>
+                <th scope="col"><button data-sort="name">Library</button></th>
+                <th scope="col" class="hide-sm"><button data-sort="lang">Language</button></th>
+                <th scope="col" class="hide-sm">Engine</th>
+                <th scope="col" class="num"><button data-sort="speed">Pages/s</button></th>
+                <th scope="col" class="num"><button data-sort="acc">Accuracy</button></th>
+                <th scope="col" class="num"><button data-sort="robust">Robust</button></th>
+                <th scope="col" class="num hide-sm"><button data-sort="mem">Memory</button></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="foot-note muted">Pages/s: text from 2,000 generated pages. Accuracy: words in the right order, averaged over 6 files with known text. Robust: encrypted (RC4, AES-256) and truncated files.</p>
+      </div>
+    </section>
+
+    <section id="speed" class="band">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2>Speed</h2>
+          <p class="muted">Median time per run, log scale, shorter is faster</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Task" id="task-tabs"></div>
+        <div class="chips" id="doc-chips" role="group" aria-label="File"></div>
+        <div class="bars" id="speed-bars"></div>
+        <div class="fails" id="speed-fails"></div>
+      </div>
+    </section>
+
+    <section id="accuracy" class="band">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2>Accuracy</h2>
+          <p class="muted">Words in the right order, against known text</p>
+        </div>
+        <div class="table-wrap">
+          <table class="heat" id="heat"></table>
+        </div>
+      </div>
+    </section>
+
+    <section id="robust" class="band">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2>Hard files</h2>
+          <p class="muted">Open it, count pages, get the text</p>
+        </div>
+        <div class="table-wrap">
+          <table class="rob" id="rob"></table>
+        </div>
+      </div>
+    </section>
+
+    <section id="runtimes" class="band">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2>Node, Bun or Deno</h2>
+          <p class="muted">Same JavaScript code, three runtimes</p>
+        </div>
+        <div class="rt" id="rt"></div>
+      </div>
+    </section>
+
+    <section id="method" class="band">
+      <div class="wrap method">
+        <div class="sec-head">
+          <h2>Method</h2>
+          <p class="muted">Every number here comes from one script you can rerun</p>
+        </div>
+        <div class="method-grid">
+          <div>
+            <h3>How each run works</h3>
+            <ol class="steps">
+              <li>Each library gets a small adapter in its own language</li>
+              <li>The adapter runs the task once to warm up, then repeats it for 2 seconds (3 to 20 runs)</li>
+              <li>We report the median; memory is the peak of the whole process</li>
+              <li>One job at a time, single-threaded, files already in the OS cache</li>
+            </ol>
+            <h3>Know before you compare</h3>
+            <ul class="steps">
+              <li>Command-line tools start a new process every run, so they pay startup time</li>
+              <li>Timing starts after the runtime boots: JVM, WASM and interpreter startup aren't counted</li>
+              <li>Memory includes the runtime itself (a JVM or Node starts around 40 to 60 MB)</li>
+              <li>Every library uses its default text mode; a tuned setup may score higher</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Machine</h3>
+            <dl class="kv" id="machine"></dl>
+            <h3>Files</h3>
+            <table class="docs" id="docs"></table>
+          </div>
+        </div>
+        <div class="cta-close">
+          <h2>Run it on your machine</h2>
+          <div class="ctas center">
+            <a class="btn primary lg" href="https://github.com/zakiego/pdf-bench#run-it">Setup guide</a>
+            <a class="btn lg" href="/results.json">Raw results</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <span class="brand small"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>pdf-bench</span>
+      <span class="muted" id="updated"></span>
+      <span class="muted">Built by <a href="https://zakiego.com">zakiego</a></span>
+    </div>
+  </footer>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+  <script src="/app.js?v=2" defer></script>
+</body>
+</html>
