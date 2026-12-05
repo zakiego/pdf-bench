@@ -1,0 +1,23 @@
+# pdf-bench
+
+Benchmark of PDF libraries across languages. Read `README.md` for what it measures and `bench/PROTOCOL.md` for the adapter contract.
+
+## Layout
+
+- `corpus/`: `fetch.py` downloads the real PDFs (SHA-256 pinned), `generate.py` builds the synthetic ones with ground-truth text.
+- `adapters/<lang>/`: one adapter per library. Each follows `bench/PROTOCOL.md` exactly.
+- `bench/libraries.py`: the registry. Adding a library means an adapter plus one `Lib(...)` entry.
+- `bench/run.py`: runs every job, appends to `results/raw.jsonl`, skips finished jobs on a rerun.
+- `bench/score.py`: scores text against ground truth and writes `results/results.json` and `site/results.json`.
+- `site/`: the static results page (plain HTML, CSS and JS, no build step).
+
+## Rules
+
+- Run one benchmark job at a time on a quiet machine. Never run builds or other heavy work while `bench/run.py` is going.
+- Never change an adapter to favor one library. Use the library's documented default for each task.
+- Keep the site free of a build step and of npm dependencies.
+- Code, comments and commits in English. Conventional Commits.
+
+## Deploy
+
+The site is a Cloudflare Pages project `pdf-bench` on the Zakiego Lab account, served at pdf-bench.zakiego.com. Deploy with `npx wrangler pages deploy site --project-name pdf-bench`.
