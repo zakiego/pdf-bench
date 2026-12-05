@@ -120,7 +120,9 @@ def main() -> None:
         chars = len(text)
         # Ghostscript's txtwrite device writes no page breaks, so it can't report pages.
         pages = None if tool == "ghostscript" else text.count("\f")
-    peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss  # bytes on macOS
+    peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+    if sys.platform != "darwin":
+        peak *= 1024  # Linux reports KB, macOS bytes
     print(json.dumps({"first_ms": first, "times_ms": times, "pages": pages, "chars": chars,
                       "version": version, "peak_rss_bytes": peak}))
 

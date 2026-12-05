@@ -1,10 +1,12 @@
 """Run the benchmark: every library x task x file, one process per job, one job
-at a time. Results append to results/raw.jsonl; finished jobs are skipped on a
-rerun unless --force.
+at a time. Results append to results/<machine>/raw.jsonl; finished jobs are
+skipped on a rerun unless --force.
 
 Usage:
-  uv run bench/run.py                     # everything
-  uv run bench/run.py --libs pypdf lopdf  # some libraries
+  uv run bench/run.py                          # everything, into results/m4
+  uv run bench/run.py --machine gha-linux      # another results folder
+  uv run bench/run.py --libs pypdf lopdf       # some libraries
+  uv run bench/run.py --langs Python Rust      # some languages (used by CI shards)
   uv run bench/run.py --tasks extract --docs prose unicode
 """
 
@@ -12,8 +14,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import re
+import shutil
 import statistics
 import subprocess
 import sys
@@ -21,50 +25,69 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from corpus import DOCS, TASK_DOCS, expected_pages, inputs_for  # noqa: E402
-from libraries import LIBS, BY_ID  # noqa: E402
+from corpus import TASK_DOCS, expected_pages, inputs_for  # noqa: E402
+from libraries import BY_ID, LIBS, PLATFORM, RUBY  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-RESULTS = ROOT / "results"
-RAW = RESULTS / "raw.jsonl"
-TEXT = RESULTS / "text"
-OUT = RESULTS / "out"
+BIG_DOCS = {"bigtext", "bigscan"}
 
 
-def load_done() -> dict[tuple[str, str, str], dict]:
+class Paths:
+    def __init__(self, machine: str):
+        self.results = ROOT / "results" / machine
+        self.raw = self.results / "raw.jsonl"
+        self.text = self.results / "text"
+        self.out = self.results / "out"
+
+
+def load_done(p: Paths) -> dict[tuple[str, str, str], dict]:
     done = {}
-    if RAW.exists():
-        for line in RAW.read_text().splitlines():
+    if p.raw.exists():
+        for line in p.raw.read_text().splitlines():
             if line.strip():
                 r = json.loads(line)
                 done[(r["lib"], r["task"], r["doc"])] = r
     return done
 
 
+def time_cmd() -> list[str]:
+    # BSD time on macOS reports bytes with -l; GNU time on Linux reports KB with -v.
+    return ["/usr/bin/time", "-l"] if PLATFORM == "darwin" else ["/usr/bin/time", "-v"]
+
+
 def parse_rss(stderr: str) -> int | None:
     m = re.search(r"^\s*(\d+)\s+maximum resident set size", stderr, re.M)
-    return int(m.group(1)) if m else None
+    if m:
+        return int(m.group(1))
+    m = re.search(r"Maximum resident set size \(kbytes\):\s*(\d+)", stderr)
+    return int(m.group(1)) * 1024 if m else None
 
 
-def run_job(lib, task: str, doc: str, budget: int, timeout: int) -> dict:
+TIME_NOISE = re.compile(r"^\s*(\d+\s+[a-z]|Command being timed|[A-Z][A-Za-z ()/%:-]+:\s|\d+\.\d+ (real|user|sys))")
+
+
+def run_job(p: Paths, lib, task: str, doc: str, budget: int, timeout: int) -> dict:
     if task == "extract":
-        out = TEXT / lib.id.replace("/", "_") / f"{doc}.txt"
+        out = p.text / lib.id.replace("/", "_") / f"{doc}.txt"
     else:
-        out = OUT / f"{lib.id.replace('/', '_')}-{task}-{doc}.pdf"
+        out = p.out / f"{lib.id.replace('/', '_')}-{task}-{doc}.pdf"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.unlink(missing_ok=True)
-    cmd = ["/usr/bin/time", "-l", *lib.cmd, task, str(budget), str(out), *inputs_for(task, doc)]
+    cmd = [*time_cmd(), *lib.cmd, task, str(budget), str(out), *inputs_for(task, doc)]
     rec = {"lib": lib.id, "task": task, "doc": doc, "ts": time.strftime("%Y-%m-%dT%H:%M:%S")}
     t0 = time.perf_counter()
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout,
-                           env=lib.full_env(), cwd=ROOT)
+        proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout,
+                              env=lib.full_env(), cwd=ROOT)
     except subprocess.TimeoutExpired:
         rec.update(ok=False, error=f"timeout after {timeout}s", timed_out=True, wall_s=timeout)
         return rec
+    finally:
+        if task != "extract":
+            out.unlink(missing_ok=True)  # merged PDFs are big and only needed for the page check
     rec["wall_s"] = round(time.perf_counter() - t0, 3)
-    rec["peak_rss_bytes"] = parse_rss(p.stderr)
-    lines = [l for l in p.stdout.splitlines() if l.startswith("{")]
+    rec["peak_rss_bytes"] = parse_rss(proc.stderr)
+    lines = [l for l in proc.stdout.splitlines() if l.startswith("{")]
     data = {}
     if lines:
         try:
@@ -72,10 +95,13 @@ def run_job(lib, task: str, doc: str, budget: int, timeout: int) -> dict:
         except json.JSONDecodeError:
             data = {"error": "bad JSON from adapter"}
     if not data:
-        tail = [l for l in p.stderr.splitlines() if "maximum resident" not in l and l.strip()]
-        crash = next((l for l in reversed(tail) if not re.match(r"^\s*\d+\s+[a-z]", l)), "")
-        data = {"error": f"crashed (exit {p.returncode}): {crash[:300]}"}
-    if data.get("peak_rss_bytes"):  # CLI adapter reports the child process's peak
+        tail = [l for l in proc.stderr.splitlines() if l.strip() and not TIME_NOISE.match(l)]
+        sig = f"signal {-proc.returncode}" if proc.returncode < 0 else f"exit {proc.returncode}"
+        if "Command terminated by signal" in proc.stderr:
+            sig = proc.stderr.split("Command terminated by signal", 1)[1].split()[0]
+            sig = f"signal {sig}"
+        data = {"error": f"crashed ({sig}): {(tail[-1] if tail else '')[:300]}"}
+    if data.get("peak_rss_bytes"):  # the CLI adapter reports its child process's peak
         rec["peak_rss_bytes"] = data.pop("peak_rss_bytes")
     rec["version"] = data.get("version")
     if "error" in data:
@@ -97,69 +123,107 @@ def run_job(lib, task: str, doc: str, budget: int, timeout: int) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--machine", default=os.environ.get("PDFBENCH_MACHINE", "m4"))
     ap.add_argument("--libs", nargs="*")
+    ap.add_argument("--langs", nargs="*")
     ap.add_argument("--tasks", nargs="*")
     ap.add_argument("--docs", nargs="*")
-    ap.add_argument("--budget", type=int, default=3000, help="ms of timed iterations per job")
+    ap.add_argument("--skip-docs", nargs="*", default=[])
+    ap.add_argument("--budget", type=int, default=2000, help="ms of timed iterations per job")
     ap.add_argument("--timeout", type=int, default=900)
+    ap.add_argument("--big-timeout", type=int, default=1800, help="timeout for the 100 MB and 200 MB files")
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
 
+    p = Paths(a.machine)
     libs = [BY_ID[i] for i in a.libs] if a.libs else LIBS
-    done = {} if a.force else load_done()
+    libs = [l for l in libs if PLATFORM in l.platforms and (not a.langs or l.lang in a.langs)]
+    missing = [l for l in libs if not (Path(l.cmd[0]).exists() or shutil.which(l.cmd[0]))
+               or any(Path(x).suffix in {".dll", ".py", ".mjs", ".rb", ".php", ".pl"} and not Path(x).exists() for x in l.cmd[1:])]
+    for l in missing:
+        print(f"skip {l.id}: adapter not built on this machine", flush=True)
+    libs = [l for l in libs if l not in missing]
+    done = {} if a.force else load_done(p)
     jobs = [
         (lib, task, doc)
         for lib in libs
         for task in lib.tasks
         if not a.tasks or task in a.tasks
         for doc in TASK_DOCS[task]
-        if not a.docs or doc in a.docs
+        if (not a.docs or doc in a.docs) and doc not in a.skip_docs
     ]
     todo = [j for j in jobs if (j[0].id, j[1], j[2]) not in done]
-    print(f"{len(todo)} jobs to run ({len(jobs) - len(todo)} already done)", flush=True)
-    RESULTS.mkdir(exist_ok=True)
-    if not (RESULTS / "machine.json").exists():
-        (RESULTS / "machine.json").write_text(json.dumps(machine_info(), indent=2))
+    print(f"{len(todo)} jobs to run ({len(jobs) - len(todo)} already done) -> {p.results}", flush=True)
+    p.results.mkdir(parents=True, exist_ok=True)
+    if not (p.results / "machine.json").exists():
+        (p.results / "machine.json").write_text(json.dumps(machine_info(a.machine), indent=2))
     for n, (lib, task, doc) in enumerate(todo, 1):
-        rec = run_job(lib, task, doc, a.budget, a.timeout)
+        timeout = a.big_timeout if doc in BIG_DOCS else a.timeout
+        rec = run_job(p, lib, task, doc, a.budget, timeout)
         if a.force:
-            drop_existing(lib.id, task, doc)
-        with RAW.open("a") as f:
+            drop_existing(p, lib.id, task, doc)
+        with p.raw.open("a") as f:
             f.write(json.dumps(rec) + "\n")
         status = f"{rec['median_ms']:.1f} ms" if rec.get("ok") else f"FAIL {rec.get('error', '')[:80]}"
         print(f"[{n}/{len(todo)}] {lib.id:22} {task:8} {doc:10} {status}", flush=True)
 
 
-def drop_existing(lib: str, task: str, doc: str) -> None:
-    if not RAW.exists():
+def drop_existing(p: Paths, lib: str, task: str, doc: str) -> None:
+    if not p.raw.exists():
         return
-    keep = [l for l in RAW.read_text().splitlines()
+    keep = [l for l in p.raw.read_text().splitlines()
             if l.strip() and (lambda r: (r["lib"], r["task"], r["doc"]) != (lib, task, doc))(json.loads(l))]
-    RAW.write_text("".join(k + "\n" for k in keep))
+    p.raw.write_text("".join(k + "\n" for k in keep))
 
 
-def machine_info() -> dict:
+def machine_info(machine: str) -> dict:
     def sh(cmd):
         try:
-            return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+            out = subprocess.run(cmd, capture_output=True, text=True)
+            return (out.stdout or out.stderr).strip()
         except OSError:
             return ""
 
+    def first_line(cmd):
+        return (sh(cmd).splitlines() or [""])[0]
+
+    if PLATFORM == "darwin":
+        cpu = sh(["sysctl", "-n", "machdep.cpu.brand_string"])
+        cores = sh(["sysctl", "-n", "hw.ncpu"])
+        mem = round(int(sh(["sysctl", "-n", "hw.memsize"]) or 0) / 2**30)
+        os_name = f"macOS {platform.mac_ver()[0]}"
+    else:
+        info = Path("/proc/cpuinfo").read_text() if Path("/proc/cpuinfo").exists() else ""
+        m = re.search(r"model name\s*:\s*(.+)", info)
+        cpu = m.group(1).strip() if m else platform.processor()
+        cores = str(os.cpu_count())
+        meminfo = Path("/proc/meminfo").read_text() if Path("/proc/meminfo").exists() else ""
+        mm = re.search(r"MemTotal:\s*(\d+)", meminfo)
+        mem = round(int(mm.group(1)) / 2**20) if mm else 0
+        osr = Path("/etc/os-release").read_text() if Path("/etc/os-release").exists() else ""
+        mo = re.search(r'PRETTY_NAME="([^"]+)"', osr)
+        os_name = mo.group(1) if mo else platform.platform()
+    rustc = shutil.which("rustc") or "/opt/homebrew/opt/rustup/bin/rustc"
     return {
-        "cpu": sh(["sysctl", "-n", "machdep.cpu.brand_string"]),
-        "cores": sh(["sysctl", "-n", "hw.ncpu"]),
-        "memory_gb": round(int(sh(["sysctl", "-n", "hw.memsize"]) or 0) / 2**30),
-        "os": f"macOS {platform.mac_ver()[0]}",
+        "id": machine,
+        "label": os.environ.get("PDFBENCH_MACHINE_LABEL", ""),
+        "cpu": cpu,
+        "cores": cores,
+        "memory_gb": mem,
+        "os": os_name,
         "runtimes": {
             "python": sh([str(ROOT / ".venv/bin/python"), "--version"]),
             "node": sh(["node", "--version"]),
             "bun": sh(["bun", "--version"]),
-            "deno": sh(["deno", "--version"]).splitlines()[0] if sh(["deno", "--version"]) else "",
+            "deno": first_line(["deno", "--version"]),
             "go": sh(["go", "version"]),
-            "rustc": sh(["/opt/homebrew/opt/rustup/bin/rustc", "--version"]),
-            "java": (subprocess.run(["java", "-version"], capture_output=True, text=True).stderr.splitlines() or [""])[0],
-            "ruby": sh(["/opt/homebrew/opt/ruby/bin/ruby", "--version"]),
-            "swift": sh(["swift", "--version"]).splitlines()[0] if sh(["swift", "--version"]) else "",
+            "rustc": sh([rustc, "--version"]),
+            "java": first_line(["java", "-version"]),
+            "dotnet": sh([str(ROOT / "vendor/dotnet/dotnet") if (ROOT / "vendor/dotnet/dotnet").exists() else "dotnet", "--version"]),
+            "php": first_line(["php", "--version"]),
+            "perl": sh(["perl", "-e", "print $^V"]),
+            "ruby": sh([RUBY, "--version"]),
+            "swift": first_line(["swift", "--version"]) if PLATFORM == "darwin" else "",
         },
         "date": time.strftime("%Y-%m-%d"),
     }

@@ -22,7 +22,7 @@ from corpus import DOCS, MERGE_ID, MERGE_PAGES, MERGE_SET  # noqa: E402
 from libraries import LIBS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-RESULTS = ROOT / "results"
+RESULTS = ROOT / "results" / "m4"  # set by main() from --machine
 ACCURACY_DOCS = ["prose", "unicode", "columns", "tables", "nospaces", "shuffled"]
 
 # One token per CJK character or Hangul syllable, otherwise runs of non-space.
@@ -76,6 +76,13 @@ def text_of(lib_id: str, doc: str) -> str | None:
 
 
 def main() -> None:
+    import argparse
+
+    global RESULTS
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--machine", default="m4")
+    machine = ap.parse_args().machine
+    RESULTS = ROOT / "results" / machine
     raw = load_raw()
     by = {(r["lib"], r["task"], r["doc"]): r for r in raw}
     libs = [l for l in LIBS if any(r["lib"] == l.id for r in raw)]
@@ -139,10 +146,19 @@ def main() -> None:
         "robustness": robustness,
     }
     (RESULTS / "results.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
-    site = ROOT / "site" / "results.json"
-    if site.parent.exists():
-        site.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
-    print(f"{len(libs)} libs, {len(runs)} runs, {len(accuracy)} accuracy rows -> results/results.json")
+    data = ROOT / "site" / "data"
+    data.mkdir(parents=True, exist_ok=True)
+    (data / f"{machine}.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
+    index = []
+    for d in sorted((ROOT / "results").iterdir()):
+        mj = d / "machine.json"
+        if (d / "raw.jsonl").exists() and mj.exists() and (data / f"{d.name}.json").exists():
+            m = json.loads(mj.read_text())
+            index.append({"id": d.name, "label": m.get("label") or d.name, "cpu": m.get("cpu"), "os": m.get("os"),
+                          "date": m.get("date")})
+    index.sort(key=lambda m: m["id"] != "m4")  # the reference machine first
+    (data / "machines.json").write_text(json.dumps(index, indent=1))
+    print(f"{len(libs)} libs, {len(runs)} runs, {len(accuracy)} accuracy rows -> results/{machine}/results.json")
 
 
 def judge(lib_id, doc, ex, ct, by, iso_median) -> dict:

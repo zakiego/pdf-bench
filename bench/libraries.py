@@ -7,12 +7,20 @@ library is written in the language it's listed under (no C/C++/WASM engine).
 from __future__ import annotations
 
 import os
+import shutil
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+PLATFORM = "darwin" if sys.platform == "darwin" else "linux"
 PY = str(ROOT / ".venv/bin/python")
-RUBY = "/opt/homebrew/opt/ruby/bin/ruby"
+# Homebrew's Ruby on macOS (the system one is 2.6); whatever is on PATH elsewhere.
+RUBY = "/opt/homebrew/opt/ruby/bin/ruby" if Path("/opt/homebrew/opt/ruby/bin/ruby").exists() else "ruby"
+# The SDK installed into vendor/ by scripts/setup.sh, or a system one.
+DOTNET = str(ROOT / "vendor/dotnet/dotnet") if (ROOT / "vendor/dotnet/dotnet").exists() else (shutil.which("dotnet") or "dotnet")
+PHP = ["php", "-d", "memory_limit=-1", "-d", "display_errors=stderr", "-d", "error_reporting=24575",
+       "-d", "opcache.enable_cli=1", "-d", "opcache.jit=tracing", "-d", "opcache.jit_buffer_size=128M"]
 JAVA_CP = f"{ROOT}/adapters/java/classes:{ROOT}/adapters/java/lib/*"
 RUBY_ENV = {"BUNDLE_GEMFILE": str(ROOT / "adapters/ruby/Gemfile")}
 # Lets go-fitz/pdfium-render find nothing surprising; keeps runs reproducible.
@@ -36,6 +44,7 @@ class Lib:
     runtime: str = ""
     note: str = ""
     variant_of: str | None = None  # same library on another JS runtime
+    platforms: tuple[str, ...] = ("darwin", "linux")
 
     def full_env(self) -> dict[str, str]:
         return {**os.environ, **BASE_ENV, **self.env}
@@ -70,6 +79,22 @@ def cli(tool: str) -> list[str]:
     return [PY, str(ROOT / "adapters/cli/cli.py"), tool]
 
 
+def dotnet(lib: str) -> list[str]:
+    return [DOTNET, str(ROOT / "adapters/dotnet/out/PdfBench.dll"), lib]
+
+
+def php(lib: str) -> list[str]:
+    return [*PHP, str(ROOT / "adapters/php/adapter.php"), lib]
+
+
+def perl(lib: str) -> list[str]:
+    return ["perl", str(ROOT / "adapters/perl/adapter.pl"), lib]
+
+
+def c(binary: str) -> list[str]:
+    return [str(ROOT / "adapters/c/bin" / binary)]
+
+
 LIBS: list[Lib] = [
     # Python
     Lib("pypdf", "pypdf", "Python", "pure Python", True, "BSD-3-Clause", "https://github.com/py-pdf/pypdf",
@@ -91,6 +116,12 @@ LIBS: list[Lib] = [
         py("pdftext_adapter.py"), ("extract",)),
     Lib("pikepdf", "pikepdf", "Python", "qpdf (C++)", False, "MPL-2.0", "https://github.com/pikepdf/pikepdf",
         py("pikepdf_adapter.py"), ("count", "merge"), note="No text extraction or rendering"),
+    Lib("pypdf2", "PyPDF2", "Python", "pure Python", True, "BSD-3-Clause", "https://pypi.org/project/PyPDF2/",
+        py("pypdf2_adapter.py"), ("count", "extract", "merge"), note="Deprecated name of pypdf, frozen at 3.0.1 (2022)"),
+    Lib("kreuzberg", "Kreuzberg", "Python", "Rust core (pdfium)", False, "MIT", "https://github.com/kreuzberg-dev/kreuzberg",
+        py("kreuzberg_adapter.py"), ("extract",), note="Document extraction for RAG; OCR and cache off"),
+    Lib("extractous", "Extractous", "Python", "Apache Tika (GraalVM native)", False, "Apache-2.0",
+        "https://github.com/yobix-ai/extractous", py("extractous_adapter.py"), ("extract",), note="OCR off"),
     # Rust
     Lib("lopdf", "lopdf", "Rust", "pure Rust", True, "MIT", "https://github.com/J-F-Liu/lopdf",
         rs("lopdf"), ("count", "extract", "merge")),
@@ -150,22 +181,47 @@ LIBS: list[Lib] = [
     # Swift
     Lib("pdfkit", "PDFKit", "Swift", "Apple PDFKit", False, "Apple system framework",
         "https://developer.apple.com/documentation/pdfkit", [str(ROOT / "adapters/swift/bin/pdfkit")], ALL,
-        note="macOS only; version is the OS build"),
+        note="macOS only; version is the OS build", platforms=("darwin",)),
     # Ruby
     Lib("pdf-reader", "pdf-reader", "Ruby", "pure Ruby", True, "MIT", "https://github.com/yob/pdf-reader",
         rb("pdf_reader.rb"), ("count", "extract"), env=RUBY_ENV, runtime="Ruby 4.0 + YJIT"),
     Lib("hexapdf", "HexaPDF", "Ruby", "pure Ruby", True, "AGPL-3.0 or commercial", "https://github.com/gettalong/hexapdf",
         rb("hexapdf.rb"), ("count", "merge"), env=RUBY_ENV, runtime="Ruby 4.0 + YJIT",
         note="No plain-text extraction API"),
+    # .NET
+    Lib("pdfpig", "PdfPig", "C#", "pure C#", True, "Apache-2.0", "https://github.com/UglyToad/PdfPig",
+        dotnet("pdfpig"), ("count", "extract", "merge"), runtime=".NET 11", note="Text via ContentOrderTextExtractor"),
+    Lib("pdfsharp", "PDFsharp", "C#", "pure C#", True, "MIT", "https://github.com/empira/PDFsharp",
+        dotnet("pdfsharp"), ("count", "merge"), runtime=".NET 11", note="6.2.4, the last MIT release; no text extraction"),
+    Lib("docnet", "Docnet.Core", "C#", "PDFium (C++)", False, "MIT", "https://github.com/GowenGit/docnet",
+        dotnet("docnet"), ("count", "extract", "render"), runtime=".NET 11"),
+    Lib("itext-dotnet", "iText Core for .NET", "C#", "pure C#", True, "AGPL-3.0 or commercial",
+        "https://github.com/itext/itext-dotnet", dotnet("itext"), ("count", "extract", "merge"), runtime=".NET 11",
+        note="Same library as the Java iText, ported"),
+    # PHP
+    Lib("smalot", "smalot/pdfparser", "PHP", "pure PHP", True, "LGPL-3.0", "https://github.com/smalot/pdfparser",
+        php("smalot"), ("count", "extract"), runtime="PHP 8.6 + JIT"),
+    Lib("fpdi", "FPDI", "PHP", "pure PHP", True, "MIT", "https://github.com/Setasign/FPDI",
+        php("fpdi"), ("count", "merge"), runtime="PHP 8.6 + JIT", note="The free parser can't read compressed xref streams"),
+    # Perl
+    Lib("cam-pdf", "CAM::PDF", "Perl", "pure Perl", True, "Artistic / GPL", "https://metacpan.org/dist/CAM-PDF",
+        perl("cam-pdf"), ("count", "extract"), runtime="Perl 5", note="Last released 2014"),
+    Lib("pdf-api2", "PDF::API2", "Perl", "pure Perl", True, "LGPL-2.1", "https://metacpan.org/dist/PDF-API2",
+        perl("pdf-api2"), ("count", "merge"), runtime="Perl 5", note="No text extraction"),
+    # C and C++ libraries called in-process
+    Lib("mupdf-c", "MuPDF (C API)", "C/C++", "MuPDF (C)", True, "AGPL-3.0 or commercial", "https://mupdf.com/docs/",
+        c("mupdf-c"), ALL, note="The engine with no wrapper, for comparing binding overhead"),
+    Lib("poppler-cpp", "Poppler (C++ API)", "C/C++", "Poppler (C++)", True, "GPL-2.0 / GPL-3.0",
+        "https://poppler.freedesktop.org/api/cpp/", c("poppler-cpp"), ("count", "extract", "render")),
     # Command-line tools (C / C++)
-    Lib("poppler", "Poppler (pdftotext)", "C/C++ CLI", "Poppler (C++)", True, "GPL-2.0 / GPL-3.0",
+    Lib("poppler", "Poppler (pdftotext)", "C/C++", "Poppler (C++)", True, "GPL-2.0 / GPL-3.0",
         "https://poppler.freedesktop.org", cli("poppler"), ALL,
         note="pdfinfo, pdftotext, pdftoppm, pdfunite; a new process per run"),
-    Lib("mutool", "mutool", "C/C++ CLI", "MuPDF (C)", True, "AGPL-3.0 or commercial", "https://mupdf.com",
+    Lib("mutool", "mutool", "C/C++", "MuPDF (C)", True, "AGPL-3.0 or commercial", "https://mupdf.com",
         cli("mutool"), ALL, note="A new process per run"),
-    Lib("qpdf", "qpdf", "C/C++ CLI", "qpdf (C++)", True, "Apache-2.0", "https://github.com/qpdf/qpdf",
+    Lib("qpdf", "qpdf", "C/C++", "qpdf (C++)", True, "Apache-2.0", "https://github.com/qpdf/qpdf",
         cli("qpdf"), ("count", "merge"), note="A new process per run"),
-    Lib("ghostscript", "Ghostscript", "C/C++ CLI", "Ghostscript (C)", True, "AGPL-3.0 or commercial",
+    Lib("ghostscript", "Ghostscript", "C/C++", "Ghostscript (C)", True, "AGPL-3.0 or commercial",
         "https://ghostscript.com", cli("ghostscript"), ALL,
         note="txtwrite, ppmraw, pdfwrite; merge rewrites every page; a new process per run"),
 ]
