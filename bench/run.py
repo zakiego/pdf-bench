@@ -63,7 +63,7 @@ def parse_rss(stderr: str) -> int | None:
     return int(m.group(1)) * 1024 if m else None
 
 
-TIME_NOISE = re.compile(r"^\s*(\d+\s+[a-z]|Command being timed|[A-Z][A-Za-z ()/%:-]+:\s|\d+\.\d+ (real|user|sys))")
+TIME_NOISE = re.compile(r"^\s*(\d+\s+[a-z]|Command being timed|Command exited with non-zero status|[A-Z][A-Za-z ()/%:-]+:\s|\d+\.\d+ (real|user|sys))")
 
 
 def run_job(p: Paths, lib, task: str, doc: str, budget: int, timeout: int) -> dict:

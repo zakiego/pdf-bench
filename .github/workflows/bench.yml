@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: sudo apt-get update -q && sudo apt-get install -yq qpdf
-      - run: uv sync
+      - run: uv sync --all-packages
       - run: uv run corpus/fetch.py
       - name: Generate files
         run: |
@@ -74,7 +74,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -yq time qpdf poppler-utils
-          uv sync
+          uv sync --all-packages
 
       # --- per-shard toolchains ---
       - if: matrix.shard == 'rust'
@@ -174,7 +174,8 @@ jobs:
           python3 - <<'EOF'
           import json, sys
           rows = [json.loads(l) for l in open("results/gha-linux/raw.jsonl")]
-          bad = [r for r in rows if not r.get("ok") and "not available" not in (r.get("error") or "")]
+          # A library raising an error is a result. A crash or timeout means the adapter or setup is broken.
+          bad = [r for r in rows if not r.get("ok") and (r.get("error") or "").startswith(("crashed", "timeout"))]
           for r in bad:
               print(f"::error::{r['lib']} {r['task']} {r['doc']}: {r.get('error')}")
           print(f"{len(rows) - len(bad)}/{len(rows)} smoke jobs passed")
@@ -208,7 +209,7 @@ jobs:
           cat shards/*/raw.jsonl > results/gha-linux/raw.jsonl
           for d in shards/*/text; do cp -r "$d"/. results/gha-linux/text/; done
           cp "$(ls shards/*/machine.json | head -1)" results/gha-linux/machine.json
-          uv sync
+          uv sync --all-packages
           uv run bench/score.py --machine gha-linux
           wc -l results/gha-linux/raw.jsonl
       - uses: actions/upload-artifact@v4

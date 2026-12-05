@@ -5,12 +5,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo "== CLI tools and toolchains (Homebrew)"
-brew install poppler mupdf qpdf ghostscript ruby rustup
+brew install poppler mupdf qpdf ghostscript ruby rustup php composer cpanminus
 export PATH="/opt/homebrew/opt/rustup/bin:$PATH"
 rustup default stable
 
 echo "== Corpus"
-uv sync
+uv sync --all-packages
 uv run corpus/fetch.py
 uv run corpus/generate.py
 
@@ -40,5 +40,21 @@ echo "== Swift"
 echo "== Ruby"
 (cd adapters/ruby && /opt/homebrew/opt/ruby/bin/bundle config set --local path vendor/bundle &&
   /opt/homebrew/opt/ruby/bin/bundle install)
+
+echo "== .NET (SDK installed into vendor/, no sudo)"
+if [ ! -x vendor/dotnet/dotnet ]; then
+  curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+  bash /tmp/dotnet-install.sh --channel 11.0 --install-dir vendor/dotnet --no-path
+fi
+(cd adapters/dotnet && ../../vendor/dotnet/dotnet publish -c Release -o out)
+
+echo "== PHP"
+(cd adapters/php && composer install -q)
+
+echo "== Perl"
+(cd adapters/perl && cpanm -q -n -l local CAM::PDF PDF::API2)
+
+echo "== C and C++"
+make -C adapters/c
 
 echo "Done. Run: uv run bench/run.py"
