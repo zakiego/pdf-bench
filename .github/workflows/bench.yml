@@ -1,0 +1,222 @@
+name: Benchmark
+
+# Push and pull requests run a smoke test: every adapter on one small file.
+# "Run workflow" runs the full benchmark on Linux runners, split by language,
+# then merges the shards and scores them into one results artifact.
+on:
+  push:
+    branches: [main]
+    paths: ["adapters/**", "bench/**", "corpus/**", ".github/workflows/bench.yml"]
+  pull_request:
+    paths: ["adapters/**", "bench/**", "corpus/**", ".github/workflows/bench.yml"]
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "smoke (one small file) or full (every file)"
+        type: choice
+        options: [full, smoke]
+        default: full
+      budget:
+        description: "Milliseconds of timed runs per job"
+        default: "2000"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-${{ github.ref }}-${{ github.event.inputs.scope || 'smoke' }}
+  cancel-in-progress: true
+
+env:
+  PDFBENCH_MACHINE: gha-linux
+  PDFBENCH_MACHINE_LABEL: GitHub Actions ubuntu-24.04 (4 vCPU)
+  SCOPE: ${{ github.event.inputs.scope || 'smoke' }}
+  BUDGET: ${{ github.event.inputs.budget || '2000' }}
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  corpus:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: sudo apt-get update -q && sudo apt-get install -yq qpdf
+      - run: uv sync
+      - run: uv run corpus/fetch.py
+      - name: Generate files
+        run: |
+          if [ "$SCOPE" = smoke ]; then uv run corpus/generate.py prose; else uv run corpus/generate.py; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpus
+          path: |
+            corpus/download
+            corpus/generated
+          retention-days: 7
+
+  bench:
+    needs: corpus
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [python, rust, go, javascript, jvm-dotnet, scripting, native]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: corpus
+          path: corpus
+      - uses: astral-sh/setup-uv@v6
+      - name: Common tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq time qpdf poppler-utils
+          uv sync
+
+      # --- per-shard toolchains ---
+      - if: matrix.shard == 'rust'
+        name: Rust adapters
+        run: |
+          sudo apt-get install -yq clang libclang-dev pkg-config libfontconfig1-dev
+          mkdir -p vendor/pdfium
+          gh release download --repo bblanchon/pdfium-binaries -p 'pdfium-linux-x64.tgz' -O /tmp/pdfium.tgz
+          tar xzf /tmp/pdfium.tgz -C vendor/pdfium
+          cd adapters/rust && cargo build --release && mkdir -p bin
+          for b in lopdf pdf_extract pdf_rs pdf_oxide oxidize_pdf hayro pdfium_render mupdf_rs; do cp "target/release/$b" bin/; done
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: matrix.shard == 'go'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: adapters/go/go.mod
+          cache-dependency-path: adapters/go/go.sum
+      - if: matrix.shard == 'go'
+        name: Go adapters
+        run: cd adapters/go && mkdir -p bin && for c in ledongthuc dslipak pdfcpu gofitz gopdfium; do go build -o "bin/$c" "./cmd/$c"; done
+      - if: matrix.shard == 'javascript'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - if: matrix.shard == 'javascript'
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: adapters/js/package.json
+      - if: matrix.shard == 'javascript'
+        uses: oven-sh/setup-bun@v2
+      - if: matrix.shard == 'javascript'
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - if: matrix.shard == 'javascript'
+        run: cd adapters/js && pnpm install --frozen-lockfile
+      - if: matrix.shard == 'jvm-dotnet'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - if: matrix.shard == 'jvm-dotnet'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+      - if: matrix.shard == 'jvm-dotnet'
+        name: Java and .NET adapters
+        run: |
+          (cd adapters/java && ./fetch-jars.sh && javac -nowarn -d classes -cp "lib/*" src/*.java)
+          (cd adapters/dotnet && dotnet publish -c Release -o out)
+      - if: matrix.shard == 'scripting'
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+          working-directory: adapters/ruby
+      - if: matrix.shard == 'scripting'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: latest
+          extensions: mbstring, zlib, opcache
+          tools: composer
+      - if: matrix.shard == 'scripting'
+        name: PHP and Perl adapters
+        run: |
+          (cd adapters/php && composer install -q)
+          sudo apt-get install -yq cpanminus
+          (cd adapters/perl && cpanm -q -n -l local CAM::PDF PDF::API2)
+      - if: matrix.shard == 'native'
+        name: CLI tools and C/C++ adapters
+        run: |
+          sudo apt-get install -yq mupdf-tools ghostscript libpoppler-cpp-dev libmupdf-dev pkg-config \
+            libharfbuzz-dev libfreetype-dev libjbig2dec0-dev libjpeg-dev libopenjp2-7-dev libgumbo-dev libmujs-dev
+          make -C adapters/c bin/poppler-cpp
+          make -C adapters/c bin/mupdf-c || echo "::warning::MuPDF C adapter did not build on this runner"
+
+      - name: Run
+        run: |
+          case "${{ matrix.shard }}" in
+            python) LANGS="Python" ;;
+            rust) LANGS="Rust" ;;
+            go) LANGS="Go" ;;
+            javascript) LANGS="JavaScript" ;;
+            jvm-dotnet) LANGS="Java C#" ;;
+            scripting) LANGS="Ruby PHP Perl" ;;
+            native) LANGS="C/C++" ;;
+          esac
+          if [ "$SCOPE" = smoke ]; then
+            uv run bench/run.py --langs $LANGS --docs prose --budget 200 --timeout 300
+          else
+            uv run bench/run.py --langs $LANGS --budget "$BUDGET" --timeout 900 --big-timeout 1200
+          fi
+      - name: Check the smoke run
+        if: env.SCOPE == 'smoke'
+        run: |
+          python3 - <<'EOF'
+          import json, sys
+          rows = [json.loads(l) for l in open("results/gha-linux/raw.jsonl")]
+          bad = [r for r in rows if not r.get("ok") and "not available" not in (r.get("error") or "")]
+          for r in bad:
+              print(f"::error::{r['lib']} {r['task']} {r['doc']}: {r.get('error')}")
+          print(f"{len(rows) - len(bad)}/{len(rows)} smoke jobs passed")
+          sys.exit(1 if bad else 0)
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-${{ matrix.shard }}
+          path: results/gha-linux
+          retention-days: 14
+
+  results:
+    needs: bench
+    if: always() && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: shards
+      - uses: actions/download-artifact@v4
+        with:
+          name: corpus
+          path: corpus
+      - name: Merge shards and score
+        run: |
+          mkdir -p results/gha-linux/text
+          cat shards/*/raw.jsonl > results/gha-linux/raw.jsonl
+          for d in shards/*/text; do cp -r "$d"/. results/gha-linux/text/; done
+          cp "$(ls shards/*/machine.json | head -1)" results/gha-linux/machine.json
+          uv sync
+          uv run bench/score.py --machine gha-linux
+          wc -l results/gha-linux/raw.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results-gha-linux
+          path: |
+            results/gha-linux/raw.jsonl
+            results/gha-linux/machine.json
+            results/gha-linux/results.json
+            site/data/gha-linux.json
+          retention-days: 90
