@@ -1,0 +1,311 @@
+"""Generate the synthetic corpus: PDFs with known text (ground truth) plus stress
+and robustness files. Deterministic: the same seed gives byte-identical text.
+
+Usage: uv run corpus/generate.py
+"""
+
+from __future__ import annotations
+
+import random
+import shutil
+import subprocess
+from pathlib import Path
+
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import (
+    BaseDocTemplate,
+    Frame,
+    PageTemplate,
+    Paragraph,
+    SimpleDocTemplate,
+    Table,
+    TableStyle,
+    PageBreak,
+)
+from reportlab.lib import colors
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / "generated"
+DOWNLOAD = ROOT / "download"
+
+WORDS = (
+    "the quick brown fox jumps over lazy dog parser stream object page font glyph "
+    "table column river mountain harbor engine signal market garden window letter "
+    "number system method result value report change design reader writer format "
+    "document content layer image vector matrix filter decode encode buffer memory "
+    "season winter summer autumn spring morning evening coffee island bridge forest "
+    "copper silver golden yellow purple orange simple complex modern ancient careful "
+    "measure compare extract render merge split rotate compress archive library "
+    "python rust golang java swift ruby node deno bun native binding wrapper "
+    "accurate reliable stable quickly slowly between beneath without against toward"
+).split()
+
+UNICODE_LINES = [
+    "Selamat pagi, saya tinggal di Banjarbaru dan bekerja di Jakarta.",
+    "Grüße aus München: die Straße ist schön, Äpfel und Öl kosten mehr.",
+    "Ça coûte cher à l'été, garçon; voilà où naît la crème brûlée.",
+    "Zażółć gęślą jaźń, pchnąć w tę łódź jeża lub ośm skrzyń fig.",
+    "Tiếng Việt có dấu: chúng tôi đang thử nghiệm trích xuất văn bản.",
+    "Ελληνικά: η γρήγορη καφέ αλεπού πηδάει πάνω από το σκυλί.",
+    "Русский текст: съешь же ещё этих мягких французских булок.",
+    "中文文本提取测试，我们正在比较不同的程序库。",
+    "日本語のテキスト抽出をテストしています。",
+    "한국어 텍스트 추출 테스트입니다.",
+    "Symbols: € £ ¥ © ® ™ ± × ÷ ≤ ≥ ≠ ∞ → ← ✓",
+]
+
+
+def sentence(rng: random.Random) -> str:
+    n = rng.randint(6, 16)
+    words = [rng.choice(WORDS) for _ in range(n)]
+    words[0] = words[0].capitalize()
+    if rng.random() < 0.3:
+        words.insert(rng.randint(1, n - 1), str(rng.randint(1, 99999)))
+    return " ".join(words) + rng.choice([".", ".", ".", "?", "!"])
+
+
+def paragraph(rng: random.Random) -> str:
+    return " ".join(sentence(rng) for _ in range(rng.randint(3, 7)))
+
+
+def write_truth(name: str, text: str) -> None:
+    (OUT / f"{name}.txt").write_text(text, encoding="utf-8")
+
+
+def gen_prose(name: str, pages: int, seed: int) -> None:
+    rng = random.Random(seed)
+    style = ParagraphStyle("body", fontName="Helvetica", fontSize=11, leading=15)
+    story, truth = [], []
+    for p in range(pages):
+        for _ in range(5):
+            para = paragraph(rng)
+            truth.append(para)
+            story.append(Paragraph(para, style))
+        if p < pages - 1:
+            story.append(PageBreak())
+    SimpleDocTemplate(str(OUT / f"{name}.pdf"), pagesize=A4, title=name).build(story)
+    write_truth(name, "\n".join(truth))
+
+
+def gen_unicode(name: str) -> None:
+    font = "/System/Library/Fonts/Supplemental/Arial Unicode.ttf"
+    pdfmetrics.registerFont(TTFont("ArialUnicode", font))
+    style = ParagraphStyle("u", fontName="ArialUnicode", fontSize=12, leading=18)
+    story, truth = [], []
+    for p in range(5):
+        for line in UNICODE_LINES:
+            truth.append(line)
+            story.append(Paragraph(line.replace("&", "&amp;").replace("<", "&lt;"), style))
+        if p < 4:
+            story.append(PageBreak())
+    SimpleDocTemplate(str(OUT / f"{name}.pdf"), pagesize=A4, title=name).build(story)
+    write_truth(name, "\n".join(truth))
+
+
+def gen_columns(name: str, pages: int, seed: int) -> None:
+    """Two-column layout. Truth is left column then right column, page by page."""
+    rng = random.Random(seed)
+    w, h = A4
+    margin, gap = 18 * mm, 8 * mm
+    col_w = (w - 2 * margin - gap) / 2
+    frames = [
+        Frame(margin, margin, col_w, h - 2 * margin, id="left"),
+        Frame(margin + col_w + gap, margin, col_w, h - 2 * margin, id="right"),
+    ]
+    doc = BaseDocTemplate(str(OUT / f"{name}.pdf"), pagesize=A4, title=name)
+    doc.addPageTemplates([PageTemplate(id="two", frames=frames)])
+    style = ParagraphStyle("c", fontName="Times-Roman", fontSize=10, leading=13)
+    # Fill exactly: each column gets a fixed set of short paragraphs that fit.
+    story, truth = [], []
+    from reportlab.platypus import FrameBreak
+
+    for p in range(pages):
+        for col in range(2):
+            for _ in range(6):
+                para = " ".join(sentence(rng) for _ in range(3))
+                truth.append(para)
+                story.append(Paragraph(para, style))
+            story.append(FrameBreak())
+    doc.build(story)
+    write_truth(name, "\n".join(truth))
+
+
+def gen_tables(name: str, seed: int) -> None:
+    rng = random.Random(seed)
+    story, truth = [], []
+    header = ["Region", "Product", "Units", "Price", "Revenue", "Growth"]
+    regions = ["North", "South", "East", "West", "Central"]
+    products = ["Widget", "Gadget", "Sprocket", "Gizmo", "Doohickey"]
+    for t in range(12):
+        rows = [header]
+        for _ in range(18):
+            units = rng.randint(10, 9999)
+            price = rng.randint(100, 99999) / 100
+            rows.append(
+                [
+                    rng.choice(regions),
+                    rng.choice(products),
+                    str(units),
+                    f"{price:.2f}",
+                    f"{units * price:.2f}",
+                    f"{rng.uniform(-30, 60):.1f}%",
+                ]
+            )
+        table = Table(rows)
+        table.setStyle(
+            TableStyle(
+                [
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+                    ("FONT", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONT", (0, 1), (-1, -1), "Helvetica"),
+                ]
+            )
+        )
+        story.append(table)
+        if t % 2 == 1:
+            story.append(PageBreak())
+        truth.extend(" ".join(r) for r in rows)
+    SimpleDocTemplate(str(OUT / f"{name}.pdf"), pagesize=A4, title=name).build(story)
+    write_truth(name, "\n".join(truth))
+
+
+def wrap_lines(rng: random.Random, n_paras: int, font: str, size: float, width: float) -> list[list[str]]:
+    """Paragraphs as lists of lines, each line a list of words that fits `width`."""
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    paras = []
+    for _ in range(n_paras):
+        words = paragraph(rng).split()
+        lines, cur = [], []
+        for w in words:
+            trial = " ".join(cur + [w])
+            if cur and stringWidth(trial, font, size) > width:
+                lines.append(cur)
+                cur = [w]
+            else:
+                cur.append(w)
+        if cur:
+            lines.append(cur)
+        paras.append(lines)
+    return paras
+
+
+def gen_nospaces(name: str, pages: int, seed: int) -> None:
+    """Every word is placed on its own with no space characters between them,
+    the way pdfTeX and many typesetters write text. A good extractor infers the
+    spaces from the gaps."""
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    from reportlab.pdfgen.canvas import Canvas
+
+    rng = random.Random(seed)
+    font, size, leading = "Times-Roman", 11, 15
+    w, h = A4
+    margin = 20 * mm
+    c = Canvas(str(OUT / f"{name}.pdf"), pagesize=A4)
+    c.setTitle(name)
+    space = stringWidth(" ", font, size)
+    truth = []
+    for _ in range(pages):
+        y = h - margin
+        for lines in wrap_lines(rng, 6, font, size, w - 2 * margin):
+            for line in lines:
+                t = c.beginText()
+                t.setFont(font, size)
+                x = margin
+                for word in line:
+                    t.setTextOrigin(x, y)
+                    t.textOut(word)
+                    x += stringWidth(word, font, size) + space
+                c.drawText(t)
+                y -= leading
+            truth.append(" ".join(" ".join(l) for l in lines))
+            y -= leading / 2
+        c.showPage()
+    c.save()
+    write_truth(name, "\n".join(truth))
+
+
+def gen_shuffled(name: str, pages: int, seed: int) -> None:
+    """A plain single column, but the lines are written to the content stream in
+    random order. Extractors that follow stream order scramble it; extractors
+    that sort by position read it right."""
+    from reportlab.pdfgen.canvas import Canvas
+
+    rng = random.Random(seed)
+    order_rng = random.Random(seed + 1000)
+    font, size, leading = "Helvetica", 11, 15
+    w, h = A4
+    margin = 20 * mm
+    c = Canvas(str(OUT / f"{name}.pdf"), pagesize=A4)
+    c.setTitle(name)
+    truth = []
+    for _ in range(pages):
+        placed = []
+        y = h - margin
+        for lines in wrap_lines(rng, 6, font, size, w - 2 * margin):
+            for line in lines:
+                placed.append((y, " ".join(line)))
+                y -= leading
+            truth.append(" ".join(" ".join(l) for l in lines))
+            y -= leading / 2
+        order_rng.shuffle(placed)
+        c.setFont(font, size)
+        for y, text in placed:
+            c.drawString(margin, y, text)
+        c.showPage()
+    c.save()
+    write_truth(name, "\n".join(truth))
+
+
+def gen_robustness() -> None:
+    paper = DOWNLOAD / "1706.03762v7"
+    data = paper.read_bytes()
+    # Cut the tail: drops the xref table and trailer, forcing a recovery parse.
+    (OUT / "truncated.pdf").write_bytes(data[: int(len(data) * 0.9)])
+    subprocess.run(
+        [
+            "qpdf",
+            "--encrypt",
+            "",
+            "owner-secret",
+            "256",
+            "--",
+            str(DOWNLOAD / "p17.pdf"),
+            str(OUT / "aes256.pdf"),
+        ],
+        check=True,
+    )
+
+
+GENERATORS = {
+    "prose": lambda: gen_prose("prose", pages=30, seed=1),
+    "unicode": lambda: gen_unicode("unicode"),
+    "columns": lambda: gen_columns("columns", pages=8, seed=2),
+    "tables": lambda: gen_tables("tables", seed=3),
+    "nospaces": lambda: gen_nospaces("nospaces", pages=10, seed=5),
+    "shuffled": lambda: gen_shuffled("shuffled", pages=10, seed=6),
+    "huge": lambda: gen_prose("huge", pages=2000, seed=4),
+    "robustness": gen_robustness,
+}
+
+
+def main() -> None:
+    import sys
+
+    only = sys.argv[1:]
+    if not only and OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, fn in GENERATORS.items():
+        if not only or name in only:
+            fn()
+    for f in sorted(OUT.iterdir()):
+        print(f"{f.name:20} {f.stat().st_size:>12,}")
+
+
+if __name__ == "__main__":
+    main()
