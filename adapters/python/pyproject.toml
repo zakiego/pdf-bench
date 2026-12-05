@@ -3,6 +3,8 @@ name = "pdf-bench-python"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
+    "extractous>=0.3.0",
+    "kreuzberg>=4.10.4",
     "pdfminer-six>=20260107",
     "pdfplumber>=0.11.10",
     "pdftext>=0.7.1",
@@ -10,5 +12,6 @@ dependencies = [
     "playa-pdf>=1.1.0",
     "pymupdf>=2.2",
     "pypdf>=7.2.0",
+    "pypdf2>=3.0.1",
     "pypdfium2>=5.10.1",
 ]
