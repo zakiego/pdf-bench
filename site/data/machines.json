@@ -5,5 +5,12 @@
   "cpu": "Apple M4",
   "os": "macOS 27.0.1",
   "date": "2026-12-06"
+ },
+ {
+  "id": "gha-linux",
+  "label": "GitHub Actions ubuntu-24.04 (4 vCPU)",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "os": "Ubuntu 24.04.5 LTS",
+  "date": "2026-12-06"
  }
 ]

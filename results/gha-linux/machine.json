@@ -1,0 +1,23 @@
+{
+  "id": "gha-linux",
+  "label": "GitHub Actions ubuntu-24.04 (4 vCPU)",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cores": "4",
+  "memory_gb": 16,
+  "os": "Ubuntu 24.04.5 LTS",
+  "runtimes": {
+    "python": "Python 3.13.18",
+    "node": "v22.23.5",
+    "bun": "",
+    "deno": "",
+    "go": "go version go1.26.0 linux/amd64",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "java": "openjdk version \"17.0.21.1\" 2026-11-17",
+    "dotnet": "11.0.100",
+    "php": "PHP 8.3.6 (cli) (built: Nov 18 2026 23:42:07) (NTS)",
+    "perl": "v5.38.2",
+    "ruby": "ruby 3.2.3 (2024-01-18 revision 52bb2ac0a6) [x86_64-linux-gnu]",
+    "swift": ""
+  },
+  "date": "2026-12-06"
+}
