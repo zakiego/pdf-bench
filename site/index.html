@@ -226,6 +226,7 @@
               <li>The adapter runs the task once to warm up, then repeats it for 2 seconds (3 to 20 runs)</li>
               <li>We report the median; memory is the peak of the whole process</li>
               <li>One job at a time, single-threaded, files already in the OS cache</li>
+              <li>Jobs timed while the machine ran over 15% slower than its best are rerun</li>
             </ol>
             <h3>Know before you compare</h3>
             <ul class="steps">
@@ -233,11 +234,14 @@
               <li>Timing starts after the runtime boots: JVM, WASM and interpreter startup aren't counted</li>
               <li>Memory includes the runtime itself (a JVM or Node starts around 40 to 60 MB)</li>
               <li>Every library uses its default text mode; a tuned setup may score higher</li>
+              <li>On GitHub Actions each language group runs on its own runner with its own CPU</li>
             </ul>
           </div>
           <div>
             <h3>Machine</h3>
             <dl class="kv" id="machine"></dl>
+            <h3 id="runners-title" hidden>Runners</h3>
+            <table class="docs" id="runners" hidden></table>
             <h3>Files</h3>
             <table class="docs" id="docs"></table>
           </div>
