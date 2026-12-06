@@ -1619,6 +1619,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
+name = "memmap2"
+version = "0.9.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6b0ca1155a9ecc25aa12e8313a119f32edf0255fea2f44839c4ac0a12b2ac157"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "minimal-lexical"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1878,6 +1887,7 @@ dependencies = [
  "pdf-extract",
  "pdf_oxide",
  "pdfium-render",
+ "prasasti",
  "serde_json",
 ]
 
@@ -2162,6 +2172,36 @@ name = "postscript"
 version = "0.14.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "78451badbdaebaf17f053fd9152b3ffb33b516104eacb45e7864aaa9c712f306"
+
+[[package]]
+name = "prasasti"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "141c7d25d30e51cd5b4dd017ec5b20b857fc4af8cf529d75f3fd668b0d05771d"
+dependencies = [
+ "prasasti-pdf",
+ "prasasti-txt",
+]
+
+[[package]]
+name = "prasasti-pdf"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e4f09866be9f1c1db49c9e9ace89b148080ee23cb5887e36f2a0297ce77d8855"
+dependencies = [
+ "flate2",
+ "md-5 0.11.0",
+ "memchr",
+ "memmap2",
+ "rayon",
+ "sha2 0.11.3",
+]
+
+[[package]]
+name = "prasasti-txt"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b990e4009eaa9581c69835fb9daa2d236f4c9089ae42366b0bd3c67d5248a349"
 
 [[package]]
 name = "proc-macro2"

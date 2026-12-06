@@ -193,6 +193,9 @@ importers:
       pdfreader:
         specifier: ^3.0.8
         version: 3.0.8
+      prasasti:
+        specifier: ^0.1.0
+        version: 0.1.0
       unpdf:
         specifier: ^2.2.3
         version: 2.2.3(@napi-rs/canvas@1.2.1)(pdfjs-dist@6.5.438)
@@ -437,6 +440,36 @@ packages:
     resolution: {integrity: sha512-V9kOzaItwDgqlryhXysQsAXUEKi5O7kqWUaP3dXI7MLvkPqWWMb4wVb1QAtmEDCKI+XIAINsZoNKMFF7sZb1eg==}
     engines: {node: '>=16.0.0'}
 
+  prasasti-darwin-arm64@0.1.0:
+    resolution: {integrity: sha512-c0dMjCvWpTtfRvOy5qJhf+GerMrU8Wu+av221WiNCF6EXNDGA3WH1Cz52Ik+VCW82fXeYwurSu2NEXfpsRMQ9g==}
+    engines: {node: '>= 18'}
+    cpu: [arm64]
+    os: [darwin]
+
+  prasasti-darwin-x64@0.1.0:
+    resolution: {integrity: sha512-ezxxrnOoKQN/UazWxODg2iJT/gsA+pp5d9uO6zqedOgaWIjBCNaW++bHacSWti3TANm3uatms66tseGsfMVRmw==}
+    engines: {node: '>= 18'}
+    cpu: [x64]
+    os: [darwin]
+
+  prasasti-linux-arm64-gnu@0.1.0:
+    resolution: {integrity: sha512-erVH+vvPsd5r+uxe13G7uBE5b8IU78wdcjUSoGvmv0VusVcBY0VxVHxWP67gLYsqIQsdvPwj6GKan3jS9IN/sA==}
+    engines: {node: '>= 18'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  prasasti-linux-x64-gnu@0.1.0:
+    resolution: {integrity: sha512-2PYv3WXadkraCQiooCKWuNwNdA4Ds21Eu/bBT327mduMtqNYA/FSp/h00ftWO4ZDxTXH6ce/XvX1vVtHpx3DSA==}
+    engines: {node: '>= 18'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  prasasti@0.1.0:
+    resolution: {integrity: sha512-4SCdgSxeidGzz7KjMyl7cSgKW3xr9pwbyrf5to/Z8EvnXFk8fJbGY/7ctY/U+p8iBQuRcKl1tq7sLMvet6Lrww==}
+    engines: {node: '>= 18'}
+
   pvtsutils@1.3.6:
     resolution: {integrity: sha512-PLgQXQ6H2FWCaeRak8vvk1GW462lMxB5s3Jm673N82zI4vqtVUPuZdffdZbPDFRoU8kAhItWFtPCWiPpp4/EDg==}
 
@@ -633,6 +666,25 @@ snapshots:
       pvtsutils: 1.3.6
       pvutils: 1.2.0
       tslib: 2.9.1
+
+  prasasti-darwin-arm64@0.1.0:
+    optional: true
+
+  prasasti-darwin-x64@0.1.0:
+    optional: true
+
+  prasasti-linux-arm64-gnu@0.1.0:
+    optional: true
+
+  prasasti-linux-x64-gnu@0.1.0:
+    optional: true
+
+  prasasti@0.1.0:
+    optionalDependencies:
+      prasasti-darwin-arm64: 0.1.0
+      prasasti-darwin-x64: 0.1.0
+      prasasti-linux-arm64-gnu: 0.1.0
+      prasasti-linux-x64-gnu: 0.1.0
 
   pvtsutils@1.3.6:
     dependencies:

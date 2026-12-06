@@ -23,7 +23,7 @@ fi
 
 echo "== Rust"
 (cd adapters/rust && cargo build --release && mkdir -p bin &&
-  for b in lopdf pdf_extract pdf_rs pdf_oxide oxidize_pdf hayro pdfium_render mupdf_rs; do cp "target/release/$b" bin/; done)
+  for b in lopdf pdf_extract pdf_rs pdf_oxide oxidize_pdf hayro pdfium_render mupdf_rs prasasti; do cp "target/release/$b" bin/; done)
 
 echo "== Go"
 (cd adapters/go && mkdir -p bin && for c in ledongthuc dslipak pdfcpu gofitz gopdfium; do go build -o "bin/$c" "./cmd/$c"; done)

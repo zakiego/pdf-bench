@@ -13,6 +13,7 @@
     "pdf2json": "^4.1.1",
     "pdfjs-dist": "^6.5.438",
     "pdfreader": "^3.0.8",
+    "prasasti": "^0.1.0",
     "unpdf": "^2.2.3"
   }
 }
