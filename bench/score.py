@@ -18,6 +18,7 @@ from pathlib import Path
 from rapidfuzz.distance import Levenshtein
 
 sys.path.insert(0, str(Path(__file__).parent))
+import control  # noqa: E402
 from corpus import DOCS, MERGE_ID, MERGE_PAGES, MERGE_SET  # noqa: E402
 from libraries import LIBS  # noqa: E402
 
@@ -81,11 +82,12 @@ def main() -> None:
     global RESULTS
     ap = argparse.ArgumentParser()
     ap.add_argument("--machine", default="m4")
-    machine = ap.parse_args().machine
-    RESULTS = ROOT / "results" / machine
+    machine_id = ap.parse_args().machine
+    RESULTS = ROOT / "results" / machine_id
     raw = load_raw()
     by = {(r["lib"], r["task"], r["doc"]): r for r in raw}
     libs = [l for l in LIBS if any(r["lib"] == l.id for r in raw)]
+    near = control.Readings(control.load(RESULTS / "control.jsonl"))
 
     runs = []
     for r in raw:
@@ -95,6 +97,9 @@ def main() -> None:
         row["peak_rss_mb"] = round(r["peak_rss_bytes"] / 2**20, 1) if r.get("peak_rss_bytes") else None
         if r.get("ok") and r.get("pages") is not None and r.get("expected_pages") is not None:
             row["pages_ok"] = r["pages"] == r["expected_pages"]
+        drift = near.drift(r) if r.get("ok") else None
+        if drift and drift > control.LIMIT:
+            row["drift"] = drift  # timed while the machine ran this much slower than its best
         runs.append(row)
 
     # Accuracy against ground truth.
@@ -134,9 +139,16 @@ def main() -> None:
     docs.append({"id": MERGE_ID, "title": "Merge: arXiv + IRS + 2,000 pages", "pages": MERGE_PAGES, "kind": "merge",
                  "note": "Inputs: " + ", ".join(MERGE_SET), "bytes": None})
 
+    machine = json.loads((RESULTS / "machine.json").read_text()) if (RESULTS / "machine.json").exists() else {}
+    # The control job's best time says how fast each runner is.
+    if machine.get("shards"):
+        machine["shards"] = [{**s, "control_ms": near.best(s["id"])} for s in machine["shards"]]
+    elif len(near.by_shard) == 1:
+        machine["control_ms"] = near.best(next(iter(near.by_shard)))
+
     out = {
         "generated": time.strftime("%Y-%m-%d"),
-        "machine": json.loads((RESULTS / "machine.json").read_text()) if (RESULTS / "machine.json").exists() else {},
+        "machine": machine,
         "docs": docs,
         "libs": [{"id": l.id, "name": l.name, "lang": l.lang, "engine": l.engine, "native": l.native,
                   "license": l.license, "url": l.url, "tasks": list(l.tasks), "runtime": l.runtime, "note": l.note,
@@ -148,7 +160,7 @@ def main() -> None:
     (RESULTS / "results.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
     data = ROOT / "site" / "data"
     data.mkdir(parents=True, exist_ok=True)
-    (data / f"{machine}.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
+    (data / f"{machine_id}.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
     index = []
     for d in sorted((ROOT / "results").iterdir()):
         mj = d / "machine.json"
@@ -158,7 +170,9 @@ def main() -> None:
                           "date": m.get("date")})
     index.sort(key=lambda m: m["id"] != "m4")  # the reference machine first
     (data / "machines.json").write_text(json.dumps(index, indent=1))
-    print(f"{len(libs)} libs, {len(runs)} runs, {len(accuracy)} accuracy rows -> results/{machine}/results.json")
+    drifted = sum(1 for r in runs if r.get("drift"))
+    print(f"{len(libs)} libs, {len(runs)} runs ({drifted} timed on a slowed-down machine), {len(accuracy)} accuracy rows"
+          f" -> results/{machine_id}/results.json")
 
 
 def judge(lib_id, doc, ex, ct, by, iso_median) -> dict:
