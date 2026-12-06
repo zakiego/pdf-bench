@@ -93,6 +93,12 @@ def gen_prose(name: str, pages: int, seed: int) -> None:
 
 def gen_unicode(name: str) -> None:
     font = "/System/Library/Fonts/Supplemental/Arial Unicode.ttf"
+    if not Path(font).exists():
+        # Arial Unicode ships with macOS only. Elsewhere use the committed copy,
+        # which also keeps the file byte-identical on every machine.
+        for ext in ("pdf", "txt"):
+            shutil.copy(ROOT / "fixtures" / f"{name}.{ext}", OUT / f"{name}.{ext}")
+        return
     pdfmetrics.registerFont(TTFont("ArialUnicode", font))
     style = ParagraphStyle("u", fontName="ArialUnicode", fontSize=12, leading=18)
     story, truth = [], []
