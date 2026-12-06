@@ -33,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css?v=7">
+  <link rel="stylesheet" href="/style.css?v=8">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Dataset","name":"pdf-bench","description":"Benchmark of PDF processing libraries across programming languages: text extraction, rendering, merging, accuracy and robustness.","url":"https://pdf-bench.zakiego.com/","license":"https://opensource.org/licenses/MIT","creator":{"@type":"Person","name":"Zakiego"}}
   </script>
@@ -76,7 +76,7 @@
   <main>
     <section class="hero wrap">
       <div class="hero-copy">
-        <h1 id="headline">PDF libraries tested on the same files</h1>
+        <h1 id="headline">57 PDF libraries tested on the same files</h1>
         <p class="lead">Speed, text accuracy and broken-file handling, measured one library at a time on an Apple M4</p>
         <div class="ctas">
           <a class="btn primary" href="#leaderboard">See results</a>
@@ -87,17 +87,33 @@
         <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
         <div class="stage-head">
           <span id="stage-cap">Extract all text from 2,000 pages</span>
-          <span class="muted" id="stage-unit">pages per second</span>
+          <span class="muted" id="stage-unit">pages per second, top 14 of 45</span>
         </div>
-        <ol class="race" id="race"></ol>
-        <div class="legend" id="legend-hero"></div>
+        <!-- Placeholders the same size as the real content, so nothing moves when the data lands -->
+        <ol class="race" id="race">
+          <li><span class="nm"></span><span class="track"></span><span class="val"></span></li>
+          <li><span class="nm"></span><span class="track"></span><span class="val"></span></li>
+          <li><span class="nm"></span><span class="track"></span><span class="val"></span></li>
+          <li><span class="nm"></span><span class="track"></span><span class="val"></span></li>
+          <li><span class="nm"></span><span class="track"></span><span class="val"></span></li>
+          <li><span class="nm"></span><span class="track"></span><span class="val"></span></li>
+          <li><span class="nm"></span><span class="track"></span><span class="val"></span></li>
+          <li><span class="nm"></span><span class="track"></span><span class="val"></span></li>
+          <li><span class="nm"></span><span class="track"></span><span class="val"></span></li>
+          <li><span class="nm"></span><span class="track"></span><span class="val"></span></li>
+          <li><span class="nm"></span><span class="track"></span><span class="val"></span></li>
+          <li><span class="nm"></span><span class="track"></span><span class="val"></span></li>
+          <li><span class="nm"></span><span class="track"></span><span class="val"></span></li>
+          <li><span class="nm"></span><span class="track"></span><span class="val"></span></li>
+        </ol>
+        <div class="legend" id="legend-hero"><span><i class="dot" style="background:var(--py)"></i>Python</span><span><i class="dot" style="background:var(--rs)"></i>Rust</span><span><i class="dot" style="background:var(--go)"></i>Go</span><span><i class="dot" style="background:var(--js)"></i>JavaScript</span><span><i class="dot" style="background:var(--java)"></i>Java</span><span><i class="dot" style="background:var(--cs)"></i>C#</span><span><i class="dot" style="background:var(--c)"></i>C/C++</span><span><i class="dot" style="background:var(--muted)"></i>PHP</span></div>
       </figure>
     </section>
 
     <section id="results" class="band">
       <div class="wrap">
-        <div class="tabs machine-tabs" role="tablist" aria-label="Machine" id="machine-tabs" hidden></div>
-        <div class="stats" id="stats"></div>
+        <div class="tabs machine-tabs" role="tablist" aria-label="Machine" id="machine-tabs"></div>
+        <div class="stats" id="stats"><div class="stat"><b>&nbsp;</b><span>&nbsp;</span></div><div class="stat"><b>&nbsp;</b><span>&nbsp;</span></div><div class="stat"><b>&nbsp;</b><span>&nbsp;</span></div><div class="stat"><b>&nbsp;</b><span>&nbsp;</span></div></div>
       </div>
     </section>
 
@@ -252,6 +268,6 @@
     </div>
   </footer>
   <div class="tip" id="tip" role="tooltip" hidden></div>
-  <script src="/app.js?v=7" defer></script>
+  <script src="/app.js?v=8" defer></script>
 </body>
 </html>
