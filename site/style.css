@@ -370,5 +370,5 @@ td.num { font-family: var(--mono); font-size: 13px; }
   .stage { padding: 16px 14px 14px; }
 }
 
-.machine-tabs { margin: 32px 0 0; border-bottom: 0; }
+.machine-tabs { margin: 32px 0 0; border-bottom: 0; min-height: calc(14px * 1.6 + 20px); } /* one tab row, held before the labels load */
 [hidden] { display: none !important; }
