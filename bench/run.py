@@ -2,6 +2,9 @@
 at a time. Results append to results/<machine>/raw.jsonl; finished jobs are
 skipped on a rerun unless --force.
 
+A fixed control job (bench/control.py) is timed between jobs. Jobs that ran
+while the machine was slower than its best are rerun at the end.
+
 Usage:
   uv run bench/run.py                          # everything, into results/m4
   uv run bench/run.py --machine gha-linux      # another results folder
@@ -25,6 +28,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import control  # noqa: E402
 from corpus import TASK_DOCS, expected_pages, inputs_for  # noqa: E402
 from libraries import BY_ID, LIBS, PLATFORM, RUBY  # noqa: E402
 
@@ -36,6 +40,7 @@ class Paths:
     def __init__(self, machine: str):
         self.results = ROOT / "results" / machine
         self.raw = self.results / "raw.jsonl"
+        self.control = self.results / "control.jsonl"
         self.text = self.results / "text"
         self.out = self.results / "out"
 
@@ -74,7 +79,7 @@ def run_job(p: Paths, lib, task: str, doc: str, budget: int, timeout: int) -> di
     out.parent.mkdir(parents=True, exist_ok=True)
     out.unlink(missing_ok=True)
     cmd = [*time_cmd(), *lib.cmd, task, str(budget), str(out), *inputs_for(task, doc)]
-    rec = {"lib": lib.id, "task": task, "doc": doc, "ts": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    rec = {"lib": lib.id, "task": task, "doc": doc, "ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "t": round(time.time(), 1)}
     t0 = time.perf_counter()
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout,
@@ -137,6 +142,9 @@ def main() -> None:
     ap.add_argument("--big-timeout", type=int, default=1800, help="timeout for the 100 MB and 200 MB files")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--shard", default="1/1", help="K/N: run only the K-th of N slices (for parallel CI jobs)")
+    ap.add_argument("--shard-name", default=os.environ.get("PDFBENCH_SHARD", ""),
+                    help="name of this CI shard; its rows and control readings carry it")
+    ap.add_argument("--reruns", type=int, default=2, help="extra passes over jobs timed on a slowed-down machine")
     a = ap.parse_args()
 
     p = Paths(a.machine)
@@ -167,15 +175,47 @@ def main() -> None:
     p.results.mkdir(parents=True, exist_ok=True)
     if not (p.results / "machine.json").exists():
         (p.results / "machine.json").write_text(json.dumps(machine_info(a.machine), indent=2))
-    for n, (lib, task, doc) in enumerate(todo, 1):
-        timeout = a.big_timeout if doc in BIG_DOCS else a.timeout
-        rec = run_job(p, lib, task, doc, a.budget, timeout)
-        if a.force:
-            drop_existing(p, lib.id, task, doc)
-        with p.raw.open("a") as f:
-            f.write(json.dumps(rec) + "\n")
-        status = f"{rec['median_ms']:.1f} ms" if rec.get("ok") else f"FAIL {rec.get('error', '')[:80]}"
-        print(f"[{n}/{len(todo)}] {lib.id:22} {task:8} {doc:10} {status}", flush=True)
+    readings = control.load(p.control)  # earlier runs on this machine count toward its best
+    last_reading = float("-inf")
+
+    def read_control() -> None:
+        nonlocal last_reading
+        reading = {"shard": a.shard_name, "t": round(time.time(), 1), "ms": control.measure()}
+        with p.control.open("a") as f:
+            f.write(json.dumps(reading) + "\n")
+        readings.append(reading)
+        last_reading = time.monotonic()
+
+    for attempt in range(a.reruns + 1):
+        ran = []
+        for i, (lib, task, doc) in enumerate(todo, 1):
+            if time.monotonic() - last_reading >= control.EVERY_S:
+                read_control()
+            timeout = a.big_timeout if doc in BIG_DOCS else a.timeout
+            rec = run_job(p, lib, task, doc, a.budget, timeout)
+            if a.shard_name:
+                rec["shard"] = a.shard_name
+            if a.force or attempt:
+                drop_existing(p, lib.id, task, doc)
+            with p.raw.open("a") as f:
+                f.write(json.dumps(rec) + "\n")
+            ran.append((lib, task, doc, rec))
+            status = f"{rec['median_ms']:.1f} ms" if rec.get("ok") else f"FAIL {rec.get('error', '')[:80]}"
+            print(f"[{i}/{len(todo)}] {lib.id:22} {task:8} {doc:10} {status}", flush=True)
+        if not todo:
+            break
+        read_control()
+        near = control.Readings(readings)
+        todo = [(lib, task, doc) for lib, task, doc, rec in ran
+                if rec.get("ok") and (near.drift(rec) or 0) > control.LIMIT]
+        if not todo:
+            break
+        slower = f"over {round((control.LIMIT - 1) * 100)}% slower than its best"
+        if attempt == a.reruns:
+            mark = "::warning::" if os.environ.get("GITHUB_ACTIONS") else ""
+            print(f"{mark}{len(todo)} jobs were still timed while the machine ran {slower}. score.py flags them.", flush=True)
+        else:
+            print(f"rerunning {len(todo)} jobs timed while the machine ran {slower}", flush=True)
 
 
 def drop_existing(p: Paths, lib: str, task: str, doc: str) -> None:
