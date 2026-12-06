@@ -100,7 +100,10 @@ def run_job(p: Paths, lib, task: str, doc: str, budget: int, timeout: int) -> di
         if "Command terminated by signal" in proc.stderr:
             sig = proc.stderr.split("Command terminated by signal", 1)[1].split()[0]
             sig = f"signal {sig}"
-        data = {"error": f"crashed ({sig}): {(tail[-1] if tail else '')[:300]}"}
+        if re.search(r"heap out of memory|out of memory|MemoryError|OutOfMemory|Cannot allocate", proc.stderr):
+            data = {"error": f"out of memory ({sig})"}
+        else:
+            data = {"error": f"crashed ({sig}): {(tail[-1] if tail else '')[:300]}"}
     if data.get("peak_rss_bytes"):  # the CLI adapter reports its child process's peak
         rec["peak_rss_bytes"] = data.pop("peak_rss_bytes")
     rec["version"] = data.get("version")
