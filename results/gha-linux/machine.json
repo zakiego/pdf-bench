@@ -1,7 +1,7 @@
 {
   "id": "gha-linux",
   "label": "GitHub Actions ubuntu-24.04 (4 vCPU)",
-  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
   "cores": "4",
   "memory_gb": 16,
   "os": "Ubuntu 24.04.5 LTS",
