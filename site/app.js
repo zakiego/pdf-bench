@@ -372,3 +372,22 @@ function setupTips() {
   document.addEventListener("pointerleave", () => { tip.hidden = true; });
   document.addEventListener("scroll", () => { tip.hidden = true; current = null; }, { passive: true });
 }
+
+// Theme switch: dark by default, light on request, remembered per browser.
+(() => {
+  const btn = document.getElementById("theme-btn");
+  if (!btn) return;
+  const root = document.documentElement;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const sync = () => {
+    const light = root.dataset.theme === "light";
+    btn.setAttribute("aria-label", light ? "Switch to dark theme" : "Switch to light theme");
+    if (meta) meta.content = light ? "#fdfcfc" : "#08090a";
+  };
+  btn.addEventListener("click", () => {
+    root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+    sync();
+  });
+  sync();
+})();
