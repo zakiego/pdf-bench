@@ -9,7 +9,7 @@ CONFIG = ExtractionConfig(disable_ocr=True, use_cache=False)
 
 
 def extract(inputs, output):
-    result = extract_file_sync(inputs[0], config=CONFIG)
+    result = extract_file_sync(inputs[0], mime_type="application/pdf", config=CONFIG)
     text = result.content
     pages = (result.metadata or {}).get("page_count") if isinstance(result.metadata, dict) else None
     return {"pages": pages, "text": text}

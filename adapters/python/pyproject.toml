@@ -12,6 +12,6 @@ dependencies = [
     "playa-pdf>=1.1.0",
     "pymupdf>=2.2",
     "pypdf>=7.2.0",
-    "pypdf2>=3.0.1",
+    "pypdf2[crypto]>=3.0.1",
     "pypdfium2>=5.10.1",
 ]

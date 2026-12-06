@@ -10,12 +10,11 @@ fn count(inputs: &[String], _: &str) -> AnyResult<Outcome> {
 
 fn extract(inputs: &[String], _: &str) -> AnyResult<Outcome> {
     let doc = Document::load(&inputs[0])?;
+    // One call with every page number, as the lopdf docs show. Asking page by page
+    // walks the page tree again for each page, which gets quadratic on big files.
     let pages: Vec<u32> = doc.get_pages().keys().copied().collect();
-    let mut parts = Vec::with_capacity(pages.len());
-    for p in &pages {
-        parts.push(doc.extract_text(&[*p])?);
-    }
-    Ok(Outcome { pages: pages.len(), text: Some(parts.join("\x0c")) })
+    let text = doc.extract_text(&pages)?;
+    Ok(Outcome { pages: pages.len(), text: Some(text) })
 }
 
 // Follows lopdf's own examples/merge.rs, minus the bookmarks.
