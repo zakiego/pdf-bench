@@ -62,7 +62,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Python and JavaScript have the slowest extractors, so each runs as 4 parallel parts.
         shard: [python, rust, go, javascript, jvm-dotnet, scripting, native]
+        part: [1]
+        parts: [1]
+        exclude:
+          - shard: python
+          - shard: javascript
+        include:
+          - { shard: python, part: 1, parts: 4 }
+          - { shard: python, part: 2, parts: 4 }
+          - { shard: python, part: 3, parts: 4 }
+          - { shard: python, part: 4, parts: 4 }
+          - { shard: javascript, part: 1, parts: 4 }
+          - { shard: javascript, part: 2, parts: 4 }
+          - { shard: javascript, part: 3, parts: 4 }
+          - { shard: javascript, part: 4, parts: 4 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -167,9 +182,9 @@ jobs:
           # Start empty, or the harness skips every job as already done.
           rm -rf "results/$PDFBENCH_MACHINE"
           if [ "$SCOPE" = smoke ]; then
-            uv run bench/run.py --langs $LANGS --docs prose --budget 200 --timeout 300
+            uv run bench/run.py --langs $LANGS --docs prose --budget 200 --timeout 300 --shard ${{ matrix.part }}/${{ matrix.parts }}
           else
-            uv run bench/run.py --langs $LANGS --budget "$BUDGET" --timeout 900 --big-timeout 600
+            uv run bench/run.py --langs $LANGS --budget "$BUDGET" --timeout 900 --big-timeout 600 --shard ${{ matrix.part }}/${{ matrix.parts }}
           fi
       - name: Check the smoke run
         if: env.SCOPE == 'smoke'
@@ -187,7 +202,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: shard-${{ matrix.shard }}
+          name: shard-${{ matrix.shard }}-${{ matrix.part }}
           path: results/gha-linux
           retention-days: 14
 

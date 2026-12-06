@@ -136,6 +136,7 @@ def main() -> None:
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--big-timeout", type=int, default=1800, help="timeout for the 100 MB and 200 MB files")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--shard", default="1/1", help="K/N: run only the K-th of N slices (for parallel CI jobs)")
     a = ap.parse_args()
 
     p = Paths(a.machine)
@@ -156,7 +157,13 @@ def main() -> None:
         if (not a.docs or doc in a.docs) and doc not in a.skip_docs
     ]
     todo = [j for j in jobs if (j[0].id, j[1], j[2]) not in done]
-    print(f"{len(todo)} jobs to run ({len(jobs) - len(todo)} already done) -> {p.results}", flush=True)
+    skipped = len(jobs) - len(todo)
+    k, n = (int(x) for x in a.shard.split("/"))
+    if n > 1:
+        # Deal jobs out by file first, so the slow big-file jobs spread evenly across slices.
+        order = {d: i for i, d in enumerate(dict.fromkeys(d for _, _, d in todo))}
+        todo = sorted(todo, key=lambda j: (order[j[2]], j[1], j[0].id))[k - 1::n]
+    print(f"{len(todo)} jobs to run ({skipped} already done, slice {a.shard}) -> {p.results}", flush=True)
     p.results.mkdir(parents=True, exist_ok=True)
     if not (p.results / "machine.json").exists():
         (p.results / "machine.json").write_text(json.dumps(machine_info(a.machine), indent=2))
