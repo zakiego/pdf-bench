@@ -12,6 +12,16 @@ export function versionOf(pkg) {
   return JSON.parse(readFileSync(join(nodeModules, pkg, "package.json"), "utf8")).version;
 }
 
+// Code points without building an array (a 100 MB text would blow the heap).
+function codePoints(s) {
+  let n = s.length;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) n--;
+  }
+  return n;
+}
+
 export async function run(tasks, version) {
   const [task, budgetMs, output, ...inputs] = process.argv.slice(2);
   const budget = Number(budgetMs);
@@ -47,7 +57,7 @@ export async function run(tasks, version) {
       first_ms: first,
       times_ms: times,
       pages: result.pages,
-      chars: text === null ? null : [...text].length,
+      chars: text === null ? null : codePoints(text),
       version,
     }),
   );
