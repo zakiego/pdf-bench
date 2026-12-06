@@ -9,7 +9,7 @@
  {
   "id": "gha-linux",
   "label": "GitHub Actions ubuntu-24.04 (4 vCPU)",
-  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cpu": "AMD EPYC 7763 64-Core Processor / AMD EPYC 9V45 96-Core Processor / Intel(R) Xeon(R) 6973P-C / Intel(R) Xeon(R) 6975P-C",
   "os": "Ubuntu 24.04.5 LTS",
   "date": "2026-12-06"
  }
