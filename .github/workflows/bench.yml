@@ -163,6 +163,9 @@ jobs:
             scripting) LANGS="Ruby PHP Perl" ;;
             native) LANGS="C/C++" ;;
           esac
+          # The committed results from the last full run live in this folder.
+          # Start empty, or the harness skips every job as already done.
+          rm -rf "results/$PDFBENCH_MACHINE"
           if [ "$SCOPE" = smoke ]; then
             uv run bench/run.py --langs $LANGS --docs prose --budget 200 --timeout 300
           else
