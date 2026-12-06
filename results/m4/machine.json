@@ -1,0 +1,20 @@
+{
+  "id": "m4",
+  "label": "Apple M4 (Mac mini)",
+  "cpu": "Apple M4",
+  "cores": "10",
+  "memory_gb": 16,
+  "os": "macOS 27.0.1",
+  "runtimes": {
+    "python": "Python 3.13.7",
+    "node": "v24.16.0",
+    "bun": "1.4.2",
+    "deno": "deno 2.9.8 (stable, release, aarch64-apple-darwin)",
+    "go": "go version go1.25.6 darwin/arm64",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "java": "openjdk version \"21.0.10\" 2026-01-20 LTS",
+    "ruby": "ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [arm64-darwin27]",
+    "swift": "Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)"
+  },
+  "date": "2026-12-06"
+}
