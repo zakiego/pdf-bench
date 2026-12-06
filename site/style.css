@@ -86,6 +86,7 @@ a { color: inherit; }
 ::selection { background: var(--selection); color: #fff; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .wrap { max-width: 1200px; margin: 0 auto; padding-inline: 24px; }
+@media (min-width: 1024px) { .wrap { padding-inline: 32px; } }
 .muted { color: var(--muted); }
 .skip { position: absolute; left: -999px; top: 8px; background: var(--focus); color: #fff; padding: 6px 12px; border-radius: 6px; z-index: 50; }
 .skip:focus { left: 8px; }
@@ -98,16 +99,17 @@ a { color: inherit; }
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--line);
 }
-.top-in { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.top-in { height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 560; text-decoration: none; font-size: 15px; }
 .brand .mark { width: 22px; height: 22px; color: var(--text); }
 .brand.small { font-size: 13px; }
 .brand.small .mark { width: 18px; height: 18px; }
 .nav { display: flex; align-items: center; gap: 4px; }
-.nav a { color: var(--muted); text-decoration: none; font-size: 13px; padding: 6px 10px; border-radius: 6px; transition: color .15s, background-color .15s; }
+.nav a { color: var(--muted); text-decoration: none; font-size: 13px; padding: 6px 10px; border-radius: 8px; transition: color .15s, background-color .15s; }
 .nav a:hover { color: var(--text); background: var(--l2); transition: none; }
 .nav .gh svg { width: 18px; height: 18px; display: block; }
-@media (max-width: 640px) { .nav a:not(.gh) { display: none; } }
+@media (min-width: 640px) { .top-in { height: 64px; } }
+@media (max-width: 639px) { .nav a { display: none; } }
 
 /* Hero */
 .hero { display: grid; grid-template-columns: 1fr 1.15fr; gap: 56px; align-items: center; padding-top: 88px; padding-bottom: 72px; }
@@ -336,7 +338,7 @@ td.num { font-family: var(--mono); font-size: 13px; }
 
 /* Theme switch in the header */
 .theme-btn {
-  display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px;
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px;
   background: transparent; color: var(--muted); cursor: pointer; transition: color .15s, background-color .15s;
 }
 .theme-btn:hover { color: var(--text); background: var(--l2); transition: none; }
