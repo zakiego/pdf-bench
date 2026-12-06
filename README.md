@@ -1,6 +1,6 @@
 # pdf-bench
 
-54 PDF libraries in 11 languages (Python, Rust, Go, JavaScript, Java, C#, C/C++, Ruby, PHP, Perl and Swift), run on the same files: how fast they extract text, render pages and merge documents, how accurate the text is, whether they survive encrypted and broken files, and how they cope with 100 MB and 200 MB documents.
+57 PDF libraries in 11 languages (Python, Rust, Go, JavaScript, Java, C#, C/C++, Ruby, PHP, Perl and Swift), run on the same files: how fast they extract text, render pages and merge documents, how accurate the text is, whether they survive encrypted and broken files, and how they cope with 100 MB and 200 MB documents.
 
 Results: **https://pdf-bench.zakiego.com** · raw data: [`results/results.json`](results/results.json)
 
@@ -8,8 +8,8 @@ Results: **https://pdf-bench.zakiego.com** · raw data: [`results/results.json`]
 
 Measured on the Apple M4.
 
-- **lopdf reads 100 MB in 1.6 seconds.** That's 60,000 pages. 15 of 44 extractors didn't finish within 10 minutes or ran out of memory.
-- **Most extractors follow file order.** Only 12 of 44 read shuffled lines top to bottom. Only Poppler (`pdftotext`) and PyMuPDF4LLM got every accuracy test right.
+- **prasasti reads 100 MB in 1.1 seconds.** That's 60,000 pages, with lopdf next at 1.6 seconds. 15 of 47 extractors didn't finish within 10 minutes or ran out of memory.
+- **Most extractors follow file order.** Only 15 of 47 read shuffled lines top to bottom. Only Poppler (`pdftotext`), PyMuPDF4LLM and prasasti got every accuracy test right.
 - **Missing spaces trip up 8 libraries.** When words are placed without space characters (how pdfTeX writes text), lopdf, pdf_oxide, pdfplumber, PyPDF2, smalot/pdfparser, @libpdf/core and both Go readers glue the words together.
 - **MuPDF and PDFium never broke.** Every library built on either engine opened all three hard files. No pure Python reader recovered the truncated file.
 - **Wrappers cost more than engines.** PyMuPDF needs 2.6 seconds for 2,000 pages that MuPDF's own C API reads in 0.4.
@@ -30,6 +30,9 @@ Apple M4, 16 GB, macOS 27.0.1, run on 2026-12-06. Sorted by text extraction spee
 
 | Library | Language | Engine | Pages/s | 100 MB file | Accuracy | Hard files | Memory |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| [prasasti](https://github.com/zakiego/prasasti) 0.1.0 | Rust | pure Rust | 55,537 | 1.1 s | 100% | 3/3 | 33 MB |
+| [prasasti (Python)](https://github.com/zakiego/prasasti) 0.1.0 | Python | prasasti (Rust) | 55,261 | 1.1 s | 100% | 3/3 | 58 MB |
+| [prasasti (Node.js)](https://github.com/zakiego/prasasti) 0.1.0 | JavaScript | prasasti (Rust, napi) | 55,226 | 1.2 s | 100% | 3/3 | 484 MB |
 | [lopdf](https://github.com/J-F-Liu/lopdf) 0.48.0 | Rust | pure Rust | 38,972 | 1.6 s | 69% | 3/3 | 38 MB |
 | [oxidize-pdf](https://github.com/bzsanti/oxidizePdf) 5.7.0 | Rust | pure Rust | 14,734 | 24.4 s | 85% | 2/3 | 42 MB |
 | [OpenPDF](https://github.com/LibrePDF/OpenPDF) 3.0.7 | Java | pure Java | 7,071 | 7.2 s | 85% | 2/3 | 562 MB |
