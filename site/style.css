@@ -85,7 +85,7 @@ body {
 a { color: inherit; }
 ::selection { background: var(--selection); color: #fff; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-.wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-inline: 24px; }
 .muted { color: var(--muted); }
 .skip { position: absolute; left: -999px; top: 8px; background: var(--focus); color: #fff; padding: 6px 12px; border-radius: 6px; z-index: 50; }
 .skip:focus { left: 8px; }
@@ -358,7 +358,8 @@ td.num { font-family: var(--mono); font-size: 13px; }
   .method-grid { grid-template-columns: 1fr; gap: 32px; }
 }
 @media (max-width: 640px) {
-  .wrap { padding: 0 16px; }
+  .wrap { padding-inline: 16px; }
+  .hero { padding-top: 40px; padding-bottom: 48px; gap: 32px; }
   .hero h1 { font-size: 34px; }
   .lead { font-size: 16px; }
   .band { padding: 56px 0; }
