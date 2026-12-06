@@ -1,8 +1,9 @@
-// pdf-bench site: renders everything from results.json. No framework, no build.
-const LANG_ORDER = ["Python", "Rust", "Go", "JavaScript", "Java", "Swift", "Ruby", "C/C++ CLI"];
+// pdf-bench site: renders everything from data/<machine>.json. No framework, no build.
+// Eight languages get a hue from the validated palette; the rest share "Other" gray.
+const LANG_ORDER = ["Python", "Rust", "Go", "JavaScript", "Java", "C#", "C/C++", "Ruby", "Swift", "PHP", "Perl"];
 const LANG_VAR = {
   Python: "--py", Rust: "--rs", Go: "--go", JavaScript: "--js",
-  Java: "--java", Swift: "--swift", Ruby: "--rb", "C/C++ CLI": "--c",
+  Java: "--java", "C#": "--cs", "C/C++": "--c", Ruby: "--rb",
 };
 const TASKS = [
   { id: "extract", label: "Extract text" },
@@ -23,11 +24,43 @@ const fmtMs = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(ms >= 10000 ? 1 : 2)}
 const fmtNum = (n) => (n >= 1000 ? Math.round(n).toLocaleString("en-US") : n >= 100 ? n.toFixed(0) : n.toFixed(1));
 const pct = (x) => `${Math.round(x * 100)}%`;
 
-let D, libs, primary, runIndex, state = { lang: null, sort: "speed", dir: -1, task: "extract", doc: "huge" };
+let D, libs, primary, runIndex, machines = [], state = { lang: null, sort: "speed", dir: -1, task: "extract", doc: "huge", machine: null };
+let tipsReady = false;
 
-fetch("/results.json")
+function machineFromUrl() {
+  try { return new URLSearchParams(location.search).get("machine"); } catch { return null; }
+}
+
+fetch("/data/machines.json")
   .then((r) => r.json())
-  .then((data) => {
+  .then((list) => {
+    machines = list;
+    const want = machineFromUrl();
+    state.machine = list.some((m) => m.id === want) ? want : list[0]?.id;
+    renderMachineTabs();
+    return load(state.machine);
+  })
+  .catch((e) => {
+    $("#headline").insertAdjacentHTML("afterend", `<p class="muted">Couldn't load results (${esc(e.message)})</p>`);
+  });
+
+function renderMachineTabs() {
+  const el = $("#machine-tabs");
+  if (!el) return;
+  el.hidden = machines.length < 2;
+  el.innerHTML = machines.map((m) => `<button class="tab" role="tab" aria-selected="${m.id === state.machine}" data-machine="${esc(m.id)}">${esc(m.label)}</button>`).join("");
+  el.onclick = (e) => {
+    const b = e.target.closest(".tab");
+    if (!b || b.dataset.machine === state.machine) return;
+    state.machine = b.dataset.machine;
+    try { history.replaceState(null, "", state.machine === machines[0].id ? location.pathname : `?machine=${state.machine}`); } catch {}
+    renderMachineTabs();
+    load(state.machine);
+  };
+}
+
+function load(machine) {
+  return fetch(`/data/${machine}.json`).then((r) => r.json()).then((data) => {
     D = data;
     libs = D.libs;
     primary = libs.filter((l) => !l.variant_of);
@@ -42,11 +75,9 @@ fetch("/results.json")
     renderRobust();
     renderRuntimes();
     renderMethod();
-    setupTips();
-  })
-  .catch((e) => {
-    $("#headline").insertAdjacentHTML("afterend", `<p class="muted">Couldn't load results.json (${esc(e.message)})</p>`);
+    if (!tipsReady) { setupTips(); tipsReady = true; }
   });
+}
 
 const run = (lib, task, doc) => runIndex.get(`${lib}|${task}|${doc}`);
 
@@ -55,6 +86,9 @@ function derive() {
     const ex = run(l.id, "extract", "huge");
     l.speed = ex?.ok ? 2000 / (ex.median_ms / 1000) : null;
     l.mem = ex?.ok ? ex.peak_rss_mb : null;
+    const big = run(l.id, "extract", "bigtext");
+    l.big = big?.ok ? big.median_ms / 1000 : null;
+    l.bigFail = big && !big.ok ? (/out of memory/.test(big.error || "") ? "Out of memory" : /timeout/.test(big.error || "") ? "Over 10 min" : "Failed") : null;
     const acc = D.accuracy.filter((a) => a.lib === l.id);
     l.acc = acc.length === ACC_DOCS.length ? acc.reduce((s, a) => s + a.order, 0) / acc.length : null;
     const rob = D.robustness.find((r) => r.lib === l.id);
@@ -71,8 +105,10 @@ function langDot(lang) {
 }
 
 function legend(el, langs) {
-  el.innerHTML = LANG_ORDER.filter((x) => langs.has(x))
-    .map((x) => `<span>${langDot(x)}${esc(x)}</span>`).join("");
+  const named = LANG_ORDER.filter((x) => langs.has(x) && LANG_VAR[x]);
+  const other = LANG_ORDER.filter((x) => langs.has(x) && !LANG_VAR[x]);
+  el.innerHTML = named.map((x) => `<span>${langDot(x)}${esc(x)}</span>`).join("")
+    + (other.length ? `<span>${langDot(other[0])}${esc(other.join(", "))}</span>` : "");
 }
 
 function renderHero() {
@@ -127,7 +163,7 @@ function renderBoard() {
     if (va == null && vb == null) return a.name.localeCompare(b.name);
     if (va == null) return 1;
     if (vb == null) return -1;
-    const lower = key === "mem" ? 1 : -1; // less memory is better
+    const lower = key === "mem" || key === "big" ? 1 : -1; // less memory or time is better
     const d = typeof va === "string" ? va.localeCompare(vb) : va - vb;
     return (key === "name" || key === "lang" ? 1 : lower) * d * (state.dir === -1 ? 1 : -1);
   });
@@ -144,6 +180,7 @@ function renderBoard() {
       <td class="hide-sm"><span class="lang">${langDot(l.lang)}${esc(l.lang)}</span></td>
       <td class="hide-sm muted">${esc(l.engine)}</td>
       <td class="num">${sp}</td>
+      <td class="num hide-sm">${l.big != null ? `${l.big < 10 ? l.big.toFixed(1) : Math.round(l.big)} s` : l.bigFail ? `<span class="dash">${l.bigFail}</span>` : dash}</td>
       <td class="num">${l.acc == null ? dash : pct(l.acc)}</td>
       <td class="num">${dots}</td>
       <td class="num hide-sm">${l.mem == null ? dash : `${Math.round(l.mem).toLocaleString("en-US")} MB`}</td>
@@ -305,7 +342,8 @@ function renderMethod() {
     ["CPU", `${m.cpu || "-"}, ${m.cores || "?"} cores, ${m.memory_gb || "?"} GB`],
     ["OS", m.os],
     ["Python", ver(rt.python)], ["Node", ver(rt.node)], ["Bun", ver(rt.bun)], ["Deno", ver(rt.deno)], ["Go", ver(rt.go)],
-    ["Rust", ver(rt.rustc)], ["Java", rt.java && "OpenJDK " + ver(rt.java)], ["Ruby", ver(rt.ruby)], ["Swift", ver(rt.swift)],
+    ["Rust", ver(rt.rustc)], ["Java", rt.java && "OpenJDK " + ver(rt.java)], [".NET", ver(rt.dotnet)], ["PHP", ver(rt.php)],
+    ["Perl", ver(rt.perl)], ["Ruby", ver(rt.ruby)], ["Swift", ver(rt.swift)],
     ["Run on", m.date],
   ].filter(([, v]) => v);
   $("#machine").innerHTML = kv.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");

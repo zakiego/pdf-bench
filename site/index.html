@@ -3,28 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>pdf-bench: PDF libraries compared across 8 languages</title>
-  <meta name="description" content="Speed, text accuracy and broken-file handling for 40+ PDF libraries in Python, Rust, Go, JavaScript, Java, Swift, Ruby and C, measured on the same files.">
+  <title>pdf-bench: PDF libraries compared across 11 languages</title>
+  <meta name="description" content="Speed, text accuracy and broken-file handling for 54 PDF libraries in 11 languages, measured on the same files, from 5-page tests to 200 MB scans.">
   <link rel="canonical" href="https://pdf-bench.zakiego.com/">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#08090a">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="pdf-bench">
-  <meta property="og:title" content="pdf-bench: PDF libraries compared across 8 languages">
-  <meta property="og:description" content="Speed, text accuracy and broken-file handling for 40+ PDF libraries, measured on the same files.">
+  <meta property="og:title" content="pdf-bench: PDF libraries compared across 11 languages">
+  <meta property="og:description" content="Speed, text accuracy and broken-file handling for 54 PDF libraries in 11 languages, measured on the same files.">
   <meta property="og:url" content="https://pdf-bench.zakiego.com/">
-  <meta property="og:image" content="https://pdf-bench.zakiego.com/og.png">
+  <meta property="og:image" content="https://pdf-bench.zakiego.com/og.png?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="pdf-bench: bar chart of PDF text extraction speed by library">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://pdf-bench.zakiego.com/og.png">
+  <meta name="twitter:image" content="https://pdf-bench.zakiego.com/og.png?v=2">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css?v=3">
+  <link rel="stylesheet" href="/style.css?v=5">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Dataset","name":"pdf-bench","description":"Benchmark of PDF processing libraries across programming languages: text extraction, rendering, merging, accuracy and robustness.","url":"https://pdf-bench.zakiego.com/","license":"https://opensource.org/licenses/MIT","creator":{"@type":"Person","name":"zakiego"}}
   </script>
@@ -83,6 +83,7 @@
 
     <section id="results" class="band">
       <div class="wrap">
+        <div class="tabs machine-tabs" role="tablist" aria-label="Machine" id="machine-tabs" hidden></div>
         <div class="stats" id="stats"></div>
       </div>
     </section>
@@ -91,13 +92,17 @@
       <div class="wrap">
         <div class="sec-head">
           <h2>What stood out</h2>
+          <p class="muted">Measured on the Apple M4</p>
         </div>
         <ul class="takeaways">
-          <li><b>Rust leads on plain text</b><span>oxidize-pdf read 14,700 pages a second, but it can't open the RC4-encrypted spec</span></li>
-          <li><b>Most extractors follow file order</b><span>Only 10 of 34 read shuffled lines top to bottom; only Poppler and PyMuPDF4LLM get every test right</span></li>
-          <li><b>Missing spaces trip up 6 libraries</b><span>lopdf, pdf_oxide, pdfplumber, @libpdf/core and both Go readers glue words together</span></li>
-          <li><b>MuPDF and PDFium never broke</b><span>Every wrapper of either engine opened all three hard files; no pure Python reader recovered the truncated one</span></li>
-          <li><b>PDFKit merges slowly</b><span>60 seconds for 2,157 pages, where pdfium-render takes 0.13 seconds</span></li>
+          <li><b>lopdf reads 100 MB in 1.6 seconds</b><span>60,000 pages; 15 of 44 extractors didn't finish within 10 minutes or ran out of memory</span></li>
+          <li><b>Most extractors follow file order</b><span>Only 12 of 44 read shuffled lines top to bottom; only Poppler and PyMuPDF4LLM get every test right</span></li>
+          <li><b>Missing spaces trip up 8 libraries</b><span>lopdf, pdf_oxide, pdfplumber, PyPDF2, smalot, @libpdf/core and both Go readers glue words together</span></li>
+          <li><b>MuPDF and PDFium never broke</b><span>Every library built on either engine opened all three hard files; no pure Python reader recovered the truncated one</span></li>
+          <li><b>Wrappers cost more than engines</b><span>PyMuPDF needs 2.6 seconds for 2,000 pages that MuPDF's own C API reads in 0.4</span></li>
+          <li><b>PHP keeps up with Poppler</b><span>smalot/pdfparser reads 2,000 pages in 0.42 seconds with PHP's JIT, the same as pdftotext</span></li>
+          <li><b>PDFium renders scans fastest</b><span>pdfium-render draws the first 10 pages of the 200 MB scan in 0.37 seconds</span></li>
+          <li><b>PDFKit merges slowly</b><span>60 seconds for 2,157 pages, where pdfium-render takes 0.13</span></li>
           <li><b>Bun speeds up pdf.js</b><span>The same 2,000-page extraction ran 1.7 times faster than on Node</span></li>
         </ul>
       </div>
@@ -118,6 +123,7 @@
                 <th scope="col" class="hide-sm"><button data-sort="lang">Language</button></th>
                 <th scope="col" class="hide-sm">Engine</th>
                 <th scope="col" class="num"><button data-sort="speed">Pages/s</button></th>
+                <th scope="col" class="num hide-sm"><button data-sort="big">100 MB</button></th>
                 <th scope="col" class="num"><button data-sort="acc">Accuracy</button></th>
                 <th scope="col" class="num"><button data-sort="robust">Robust</button></th>
                 <th scope="col" class="num hide-sm"><button data-sort="mem">Memory</button></th>
@@ -126,7 +132,7 @@
             <tbody></tbody>
           </table>
         </div>
-        <p class="foot-note muted">Pages/s: text from 2,000 generated pages. Accuracy: words in the right order, averaged over 6 files with known text. Robust: encrypted (RC4, AES-256) and truncated files.</p>
+        <p class="foot-note muted">Pages/s: text from 2,000 generated pages. 100 MB: all text from 60,000 pages, capped at 10 minutes. Accuracy: words in the right order, averaged over 6 files with known text. Robust: encrypted (RC4, AES-256) and truncated files.</p>
       </div>
     </section>
 
@@ -211,7 +217,7 @@
           <h2>Run it on your machine</h2>
           <div class="ctas center">
             <a class="btn primary lg" href="https://github.com/zakiego/pdf-bench#run-it">Setup guide</a>
-            <a class="btn lg" href="/results.json">Raw results</a>
+            <a class="btn lg" href="https://github.com/zakiego/pdf-bench/tree/main/results">Raw results</a>
           </div>
         </div>
       </div>
@@ -226,6 +232,6 @@
     </div>
   </footer>
   <div class="tip" id="tip" role="tooltip" hidden></div>
-  <script src="/app.js?v=2" defer></script>
+  <script src="/app.js?v=5" defer></script>
 </body>
 </html>

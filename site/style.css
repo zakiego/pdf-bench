@@ -24,6 +24,7 @@
   --swift: #0aac23;
   --rb: #9887ef;
   --c: #eb6263;
+  --cs: #0aac23;
   --good: #0aac23;
   --warn: #fbb315;
   --bad: #dc3c3d;
@@ -294,3 +295,6 @@ td.num { font-family: var(--mono); font-size: 13px; }
   .cta-close h2 { font-size: 28px; }
   .stage { padding: 16px 14px 14px; }
 }
+
+.machine-tabs { margin: 32px 0 0; border-bottom: 0; }
+[hidden] { display: none !important; }
