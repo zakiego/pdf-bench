@@ -8,6 +8,15 @@
   <link rel="canonical" href="https://pdf-bench.zakiego.com/">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#08090a">
+  <script data-cfasync="false">
+    // Dark is the default. Paint the saved theme before first frame.
+    try {
+      if (localStorage.getItem("theme") === "light") {
+        document.documentElement.dataset.theme = "light";
+        document.querySelector('meta[name="theme-color"]').content = "#fdfcfc";
+      }
+    } catch (e) {}
+  </script>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="pdf-bench">
   <meta property="og:title" content="pdf-bench: PDF libraries compared across 11 languages">
@@ -24,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css?v=5">
+  <link rel="stylesheet" href="/style.css?v=6">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Dataset","name":"pdf-bench","description":"Benchmark of PDF processing libraries across programming languages: text extraction, rendering, merging, accuracy and robustness.","url":"https://pdf-bench.zakiego.com/","license":"https://opensource.org/licenses/MIT","creator":{"@type":"Person","name":"zakiego"}}
   </script>
@@ -42,6 +51,10 @@
         <a href="#speed">Speed</a>
         <a href="#accuracy">Accuracy</a>
         <a href="#method">Method</a>
+        <button class="theme-btn" type="button" id="theme-btn" aria-label="Switch to light theme">
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+        </button>
         <a class="gh" href="https://github.com/zakiego/pdf-bench" aria-label="Source on GitHub">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2 0 1.9 1.2 1.9 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8 0 3.2.9.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1 .9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"/></svg>
         </a>
@@ -213,25 +226,32 @@
             <table class="docs" id="docs"></table>
           </div>
         </div>
-        <div class="cta-close">
-          <h2>Run it on your machine</h2>
-          <div class="ctas center">
-            <a class="btn primary lg" href="https://github.com/zakiego/pdf-bench#run-it">Setup guide</a>
-            <a class="btn lg" href="https://github.com/zakiego/pdf-bench/tree/main/results">Raw results</a>
-          </div>
+      </div>
+    </section>
+
+    <section class="band close-row" aria-labelledby="run">
+      <div class="wrap close-in">
+        <h2 id="run">Run it on your machine</h2>
+        <div class="ctas">
+          <a class="btn" href="https://github.com/zakiego/pdf-bench/tree/main/results">Raw results</a>
+          <a class="btn primary" href="https://github.com/zakiego/pdf-bench#run-it">Setup guide</a>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="foot">
-    <div class="wrap foot-in">
-      <span class="brand small"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>pdf-bench</span>
-      <span class="muted" id="updated"></span>
-      <span class="muted">Built by <a href="https://zakiego.com">zakiego</a></span>
+    <div class="wrap foot-grid">
+      <div class="foot-brand">
+        <span class="brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>pdf-bench</span>
+        <p class="muted" id="updated"></p>
+      </div>
+      <nav aria-label="Results"><b>Results</b><a href="#leaderboard">Leaderboard</a><a href="#speed">Speed</a><a href="#accuracy">Accuracy</a><a href="#robust">Hard files</a><a href="#runtimes">Node, Bun or Deno</a></nav>
+      <nav aria-label="Project"><b>Project</b><a href="#method">Method</a><a href="https://github.com/zakiego/pdf-bench#run-it">Setup guide</a><a href="https://github.com/zakiego/pdf-bench/tree/main/results">Raw results</a><a href="https://github.com/zakiego/pdf-bench">GitHub</a></nav>
+      <nav aria-label="About"><b>About</b><a href="https://zakiego.com">Built by zakiego</a></nav>
     </div>
   </footer>
   <div class="tip" id="tip" role="tooltip" hidden></div>
-  <script src="/app.js?v=5" defer></script>
+  <script src="/app.js?v=6" defer></script>
 </body>
 </html>
