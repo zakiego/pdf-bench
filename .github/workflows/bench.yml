@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: sudo apt-get update -q && sudo apt-get install -yq qpdf
       - run: uv sync --all-packages
       - run: uv run corpus/fetch.py
@@ -69,7 +69,7 @@ jobs:
         with:
           name: corpus
           path: corpus
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Common tools
         run: |
           sudo apt-get update -q
@@ -166,7 +166,7 @@ jobs:
           if [ "$SCOPE" = smoke ]; then
             uv run bench/run.py --langs $LANGS --docs prose --budget 200 --timeout 300
           else
-            uv run bench/run.py --langs $LANGS --budget "$BUDGET" --timeout 900 --big-timeout 1200
+            uv run bench/run.py --langs $LANGS --budget "$BUDGET" --timeout 900 --big-timeout 600
           fi
       - name: Check the smoke run
         if: env.SCOPE == 'smoke'
@@ -194,7 +194,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - uses: actions/download-artifact@v8
         with:
           pattern: shard-*
