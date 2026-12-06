@@ -3,7 +3,7 @@
  "machine": {
   "id": "gha-linux",
   "label": "GitHub Actions ubuntu-24.04 (4 vCPU)",
-  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "cpu": "AMD EPYC 7763 64-Core Processor / AMD EPYC 9V45 96-Core Processor / Intel(R) Xeon(R) 6973P-C / Intel(R) Xeon(R) 6975P-C",
   "cores": "4",
   "memory_gb": 16,
   "os": "Ubuntu 24.04.5 LTS",
@@ -21,7 +21,51 @@
    "ruby": "ruby 3.2.3 (2024-01-18 revision 52bb2ac0a6) [x86_64-linux-gnu]",
    "swift": ""
   },
-  "date": "2026-12-06"
+  "date": "2026-12-06",
+  "shards": [
+   {
+    "id": "go",
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "cores": "4",
+    "memory_gb": 16
+   },
+   {
+    "id": "javascript",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cores": "4",
+    "memory_gb": 16
+   },
+   {
+    "id": "jvm-dotnet",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cores": "4",
+    "memory_gb": 16
+   },
+   {
+    "id": "native",
+    "cpu": "Intel(R) Xeon(R) 6973P-C",
+    "cores": "4",
+    "memory_gb": 16
+   },
+   {
+    "id": "python",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cores": "4",
+    "memory_gb": 16
+   },
+   {
+    "id": "rust",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cores": "4",
+    "memory_gb": 16
+   },
+   {
+    "id": "scripting",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cores": "4",
+    "memory_gb": 16
+   }
+  ]
  },
  "docs": [
   {

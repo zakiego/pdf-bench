@@ -241,16 +241,19 @@ function renderSpeed() {
     const l = libs.find((x) => x.id === r.lib);
     const w = lmax > lmin ? ((Math.log10(r.median_ms) - lmin) / (lmax - lmin)) * 100 : 100;
     const pagesNote = r.pages_ok === false ? `<br>Pages: got ${r.pages}, expected ${r.expected_pages}` : "";
-    const tip = `<b>${esc(l.name)}</b> ${esc(l.lang)}<br>Median ${fmtMs(r.median_ms)} over ${r.n} runs<br>First run ${fmtMs(r.first_ms)}<br>Peak memory ${r.peak_rss_mb ?? "-"} MB${r.chars != null ? `<br>${r.chars.toLocaleString("en-US")} characters` : ""}${pagesNote}`;
+    const driftNote = r.drift ? `<br>Timed while the machine ran ${r.drift.toFixed(2)}x slower than its best` : "";
+    const tip = `<b>${esc(l.name)}</b> ${esc(l.lang)}<br>Median ${fmtMs(r.median_ms)} over ${r.n} runs<br>First run ${fmtMs(r.first_ms)}<br>Peak memory ${r.peak_rss_mb ?? "-"} MB${r.chars != null ? `<br>${r.chars.toLocaleString("en-US")} characters` : ""}${pagesNote}${driftNote}`;
     return `<div class="brow" data-tip="${esc(tip)}">
       <span class="nm">${langDot(l.lang)}<span>${esc(l.name)}</span></span>
       <span class="track"><span class="bar" style="width:${Math.max(1, w)}%;background:${color(l.lang)}"></span></span>
-      <span class="val">${fmtMs(r.median_ms)}${r.pages_ok === false ? " *" : ""}</span>
+      <span class="val">${fmtMs(r.median_ms)}${r.pages_ok === false ? " *" : ""}${r.drift ? " ~" : ""}</span>
     </div>`;
   }).join("") || `<p class="muted">No runs yet</p>`;
   const wrongPages = ok.filter((r) => r.pages_ok === false);
   let fails = "";
   if (wrongPages.length) fails += `<p>* Wrong page count: ${wrongPages.map((r) => esc(libs.find((x) => x.id === r.lib).name)).join(", ")}</p>`;
+  const drifted = ok.filter((r) => r.drift);
+  if (drifted.length) fails += `<p>~ Timed on a slowed-down machine: ${drifted.map((r) => esc(libs.find((x) => x.id === r.lib).name)).join(", ")}</p>`;
   if (bad.length) {
     fails += `<b>Failed on ${esc(meta?.title || state.doc)}</b><ul>${bad.map((r) => `<li>${esc(libs.find((x) => x.id === r.lib).name)}: ${esc(cleanErr(r.error))}</li>`).join("")}</ul>`;
   }
@@ -338,8 +341,13 @@ const ver = (s) => (s ? (String(s).match(/\d+\.\d+(\.\d+)?/) || [s])[0] : "");
 function renderMethod() {
   const m = D.machine || {};
   const rt = m.runtimes || {};
+  // CI runs each language group on its own runner, and runners differ in CPU.
+  const shards = m.shards || [];
+  const models = new Set(shards.map((s) => s.cpu)).size;
+  const size = `${m.cores || "?"} cores, ${m.memory_gb || "?"} GB`;
   const kv = [
-    ["CPU", `${m.cpu || "-"}, ${m.cores || "?"} cores, ${m.memory_gb || "?"} GB`],
+    ["CPU", shards.length ? `${models} ${models === 1 ? "model" : "models"} across ${shards.length} runners, ${size} each` : `${m.cpu || "-"}, ${size}`],
+    ["Control job", m.control_ms && fmtMs(m.control_ms)],
     ["OS", m.os],
     ["Python", ver(rt.python)], ["Node", ver(rt.node)], ["Bun", ver(rt.bun)], ["Deno", ver(rt.deno)], ["Go", ver(rt.go)],
     ["Rust", ver(rt.rustc)], ["Java", rt.java && "OpenJDK " + ver(rt.java)], [".NET", ver(rt.dotnet)], ["PHP", ver(rt.php)],
@@ -347,6 +355,10 @@ function renderMethod() {
     ["Run on", m.date],
   ].filter(([, v]) => v);
   $("#machine").innerHTML = kv.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+  const timed = shards.some((s) => s.control_ms);
+  const controlTip = "Time for the same fixed work on every runner so lower means a faster machine";
+  $("#runners-title").hidden = $("#runners").hidden = !shards.length;
+  $("#runners").innerHTML = `<thead><tr><th scope="col">Runner</th><th scope="col">CPU</th>${timed ? `<th scope="col" class="num" data-tip="${controlTip}">Control job</th>` : ""}</tr></thead><tbody>${shards.map((s) => `<tr><td>${esc(s.id)}</td><td>${esc(s.cpu || "-")}</td>${timed ? `<td class="num">${s.control_ms ? fmtMs(s.control_ms) : "-"}</td>` : ""}</tr>`).join("")}</tbody>`;
   $("#docs").innerHTML = `<thead><tr><th scope="col">File</th><th scope="col" class="num">Pages</th></tr></thead><tbody>${D.docs.map((d) => `<tr><td data-tip="${esc(d.note || d.title)}">${esc(d.title)}</td><td class="num">${d.pages.toLocaleString("en-US")}</td></tr>`).join("")}</tbody>`;
   $("#updated").textContent = `Results from ${m.date || D.generated}`;
 }

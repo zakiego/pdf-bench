@@ -168,6 +168,9 @@ jobs:
           make -C adapters/c bin/mupdf-c || echo "::warning::MuPDF C adapter did not build on this runner"
 
       - name: Run
+        env:
+          # Tags this runner's rows and control readings, e.g. "python-2" or "rust".
+          PDFBENCH_SHARD: ${{ matrix.shard }}${{ matrix.parts > 1 && format('-{0}', matrix.part) || '' }}
         run: |
           case "${{ matrix.shard }}" in
             python) LANGS="Python" ;;
@@ -223,11 +226,8 @@ jobs:
           path: corpus
       - name: Merge shards and score
         run: |
-          mkdir -p results/gha-linux/text
-          cat shards/*/raw.jsonl > results/gha-linux/raw.jsonl
-          for d in shards/*/text; do cp -r "$d"/. results/gha-linux/text/; done
-          cp "$(ls shards/*/machine.json | head -1)" results/gha-linux/machine.json
           uv sync --all-packages
+          uv run bench/merge.py --machine gha-linux shards/*
           uv run bench/score.py --machine gha-linux
           wc -l results/gha-linux/raw.jsonl
       - uses: actions/upload-artifact@v7
@@ -235,6 +235,7 @@ jobs:
           name: results-gha-linux
           path: |
             results/gha-linux/raw.jsonl
+            results/gha-linux/control.jsonl
             results/gha-linux/machine.json
             results/gha-linux/results.json
             site/data/gha-linux.json
