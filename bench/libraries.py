@@ -122,6 +122,8 @@ LIBS: list[Lib] = [
         py("kreuzberg_adapter.py"), ("extract",), note="Document extraction for RAG; OCR and cache off"),
     Lib("extractous", "Extractous", "Python", "Apache Tika (GraalVM native)", False, "Apache-2.0",
         "https://github.com/yobix-ai/extractous", py("extractous_adapter.py"), ("extract",), note="OCR off"),
+    Lib("prasasti-py", "prasasti (Python)", "Python", "prasasti (Rust)", False, "MIT / Apache-2.0",
+        "https://github.com/zakiego/prasasti", py("prasasti_adapter.py"), ("count", "extract")),
     # Rust
     Lib("lopdf", "lopdf", "Rust", "pure Rust", True, "MIT", "https://github.com/J-F-Liu/lopdf",
         rs("lopdf"), ("count", "extract", "merge")),
@@ -139,6 +141,8 @@ LIBS: list[Lib] = [
         "https://github.com/ajrcarey/pdfium-render", rs("pdfium_render"), ALL),
     Lib("mupdf-rs", "mupdf-rs", "Rust", "MuPDF (C)", False, "AGPL-3.0", "https://github.com/messense/mupdf-rs",
         rs("mupdf_rs"), ALL),
+    Lib("prasasti", "prasasti", "Rust", "pure Rust", True, "MIT / Apache-2.0", "https://github.com/zakiego/prasasti",
+        rs("prasasti"), ("count", "extract")),
     # Go
     Lib("ledongthuc-pdf", "ledongthuc/pdf", "Go", "pure Go", True, "BSD-3-Clause", "https://github.com/ledongthuc/pdf",
         go("ledongthuc"), ("count", "extract")),
@@ -169,6 +173,8 @@ LIBS: list[Lib] = [
         js("mupdf.mjs"), ALL, runtime="node"),
     Lib("pdfium-js", "@hyzyla/pdfium", "JavaScript", "PDFium (WASM)", False, "MIT", "https://github.com/hyzyla/pdfium",
         js("pdfium.mjs"), ("count", "extract", "render"), runtime="node"),
+    Lib("prasasti-js", "prasasti (Node.js)", "JavaScript", "prasasti (Rust, napi)", False, "MIT / Apache-2.0",
+        "https://github.com/zakiego/prasasti", js("prasasti.mjs"), ("count", "extract"), runtime="node"),
     # Java
     Lib("pdfbox", "Apache PDFBox", "Java", "pure Java", True, "Apache-2.0", "https://pdfbox.apache.org",
         java("PdfBoxAdapter"), ALL, runtime="OpenJDK 21"),

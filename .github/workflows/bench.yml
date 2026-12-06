@@ -85,7 +85,7 @@ jobs:
           gh release download --repo bblanchon/pdfium-binaries -p 'pdfium-linux-x64.tgz' -O /tmp/pdfium.tgz
           tar xzf /tmp/pdfium.tgz -C vendor/pdfium
           cd adapters/rust && cargo build --release && mkdir -p bin
-          for b in lopdf pdf_extract pdf_rs pdf_oxide oxidize_pdf hayro pdfium_render mupdf_rs; do cp "target/release/$b" bin/; done
+          for b in lopdf pdf_extract pdf_rs pdf_oxide oxidize_pdf hayro pdfium_render mupdf_rs prasasti; do cp "target/release/$b" bin/; done
         env:
           GH_TOKEN: ${{ github.token }}
       - if: matrix.shard == 'go'

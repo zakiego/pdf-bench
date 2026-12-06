@@ -13,6 +13,7 @@ pdf = "0.10.0"
 pdf-extract = "0.12.1"
 pdf_oxide = "0.3.78"
 pdfium-render = "0.9.6"
+prasasti = "0.1.0"
 serde_json = "1"
 
 [profile.release]

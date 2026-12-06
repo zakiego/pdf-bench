@@ -1,0 +1,6 @@
+minimumReleaseAgeExclude:
+  - prasasti-darwin-arm64@0.1.0
+  - prasasti-darwin-x64@0.1.0
+  - prasasti-linux-arm64-gnu@0.1.0
+  - prasasti-linux-x64-gnu@0.1.0
+  - prasasti@0.1.0

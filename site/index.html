@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>pdf-bench: PDF libraries compared across 11 languages</title>
-  <meta name="description" content="Speed, text accuracy and broken-file handling for 54 PDF libraries in 11 languages, measured on the same files, from 5-page tests to 200 MB scans.">
+  <meta name="description" content="Speed, text accuracy and broken-file handling for 57 PDF libraries in 11 languages, measured on the same files, from 5-page tests to 200 MB scans.">
   <link rel="canonical" href="https://pdf-bench.zakiego.com/">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#08090a">
@@ -20,7 +20,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="pdf-bench">
   <meta property="og:title" content="pdf-bench: PDF libraries compared across 11 languages">
-  <meta property="og:description" content="Speed, text accuracy and broken-file handling for 54 PDF libraries in 11 languages, measured on the same files.">
+  <meta property="og:description" content="Speed, text accuracy and broken-file handling for 57 PDF libraries in 11 languages, measured on the same files.">
   <meta property="og:url" content="https://pdf-bench.zakiego.com/">
   <meta property="og:image" content="https://pdf-bench.zakiego.com/og.png?v=2">
   <meta property="og:image:width" content="1200">
@@ -108,8 +108,8 @@
           <p class="muted">Measured on the Apple M4</p>
         </div>
         <ul class="takeaways">
-          <li><b>lopdf reads 100 MB in 1.6 seconds</b><span>60,000 pages; 15 of 44 extractors didn't finish within 10 minutes or ran out of memory</span></li>
-          <li><b>Most extractors follow file order</b><span>Only 12 of 44 read shuffled lines top to bottom; only Poppler and PyMuPDF4LLM get every test right</span></li>
+          <li><b>prasasti reads 100 MB in 1.1 seconds</b><span>60,000 pages, with lopdf next at 1.6; 15 of 47 extractors didn't finish within 10 minutes or ran out of memory</span></li>
+          <li><b>Most extractors follow file order</b><span>Only 15 of 47 read shuffled lines top to bottom; only Poppler, PyMuPDF4LLM and prasasti get every test right</span></li>
           <li><b>Missing spaces trip up 8 libraries</b><span>lopdf, pdf_oxide, pdfplumber, PyPDF2, smalot, @libpdf/core and both Go readers glue words together</span></li>
           <li><b>MuPDF and PDFium never broke</b><span>Every library built on either engine opened all three hard files; no pure Python reader recovered the truncated one</span></li>
           <li><b>Wrappers cost more than engines</b><span>PyMuPDF needs 2.6 seconds for 2,000 pages that MuPDF's own C API reads in 0.4</span></li>
