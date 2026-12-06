@@ -174,7 +174,7 @@ def main() -> None:
     print(f"{len(todo)} jobs to run ({skipped} already done, slice {a.shard}) -> {p.results}", flush=True)
     p.results.mkdir(parents=True, exist_ok=True)
     if not (p.results / "machine.json").exists():
-        (p.results / "machine.json").write_text(json.dumps(machine_info(a.machine), indent=2))
+        (p.results / "machine.json").write_text(json.dumps(machine_info(a.machine, a.shard_name), indent=2))
     readings = control.load(p.control)  # earlier runs on this machine count toward its best
     last_reading = float("-inf")
 
@@ -226,7 +226,7 @@ def drop_existing(p: Paths, lib: str, task: str, doc: str) -> None:
     p.raw.write_text("".join(k + "\n" for k in keep))
 
 
-def machine_info(machine: str) -> dict:
+def machine_info(machine: str, shard: str = "") -> dict:
     def sh(cmd):
         try:
             out = subprocess.run(cmd, capture_output=True, text=True)
@@ -256,6 +256,7 @@ def machine_info(machine: str) -> dict:
     rustc = shutil.which("rustc") or "/opt/homebrew/opt/rustup/bin/rustc"
     return {
         "id": machine,
+        **({"shard": shard} if shard else {}),  # bench/merge.py lists every shard's CPU from this
         "label": os.environ.get("PDFBENCH_MACHINE_LABEL", ""),
         "cpu": cpu,
         "cores": cores,
