@@ -8,6 +8,8 @@ Benchmark of PDF libraries across languages. Read `README.md` for what it measur
 - `adapters/<lang>/`: one adapter per library. Each follows `bench/PROTOCOL.md` exactly.
 - `bench/libraries.py`: the registry. Adding a library means an adapter plus one `Lib(...)` entry.
 - `bench/run.py`: runs every job, appends to `results/raw.jsonl`, skips finished jobs on a rerun.
+- `bench/control.py`: the fixed job timed between benchmark jobs. `run.py` reruns jobs timed on a slowed-down machine, `score.py` flags the rest.
+- `bench/merge.py`: merges the CI shard folders and keeps each shard's CPU in `machine.json`.
 - `bench/score.py`: scores text against ground truth and writes `results/results.json` and `site/results.json`.
 - `site/`: the static results page (plain HTML, CSS and JS, no build step).
 

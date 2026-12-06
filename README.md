@@ -125,6 +125,7 @@ Every library gets a small adapter in its own language that follows [`bench/PROT
 1. Run the task once to warm up (JIT, caches, lazy init).
 2. Repeat it for 2 seconds, between 3 and 20 runs.
 3. Report the median. Peak memory comes from `/usr/bin/time -l`.
+4. Time a fixed control job once a minute between jobs (`bench/control.py`). A job that ran while the machine was over 15% slower than its best is rerun, up to two times. The site marks anything still slow after that with `~`.
 
 Things to know before comparing numbers:
 
@@ -132,12 +133,13 @@ Things to know before comparing numbers:
 - Timing starts after the runtime is up, so JVM, WASM and interpreter startup aren't counted.
 - Memory includes the runtime. A JVM or Node process starts around 40 to 60 MB before any PDF work.
 - Everything is single-threaded. The JVM's JIT and GC threads still run in the background.
+- On GitHub Actions each shard runs on its own runner, and the runners differ in CPU. The site lists the CPU of every runner, so compare across languages there with care. The M4 numbers all come from one machine.
 - Each library uses its default text mode. A tuned setup (pdfplumber's `x_tolerance`, PDFium's position sorting) can score higher.
 - iText opens the owner-locked ISO spec only with `unethicalReading`. The adapter sets it, since every other library ignores owner restrictions.
 
 ## On GitHub Actions
 
-The [Benchmark workflow](.github/workflows/bench.yml) runs on Linux runners. Every push that touches an adapter runs a smoke test: every adapter on one small file. "Run workflow" with `scope=full` runs everything, split into 7 language shards, then merges and scores them into a `results-gha-linux` artifact. PDFKit is skipped there, since it only exists on macOS.
+The [Benchmark workflow](.github/workflows/bench.yml) runs on Linux runners. Every push that touches an adapter runs a smoke test: every adapter on one small file. "Run workflow" with `scope=full` runs everything, split into 7 language shards, then merges (`bench/merge.py`) and scores them into a `results-gha-linux` artifact. PDFKit is skipped there, since it only exists on macOS.
 
 ## Run it
 
@@ -158,8 +160,8 @@ To add a library, write an adapter that follows the protocol and add one entry t
 ```
 corpus/      fetch.py, generate.py
 adapters/    one folder per language, one adapter per library
-bench/       libraries.py (registry), run.py (harness), score.py, PROTOCOL.md
-results/     one folder per machine: raw.jsonl (every job), results.json (scored)
+bench/       libraries.py (registry), run.py (harness), control.py (control job), merge.py (CI shards), score.py, PROTOCOL.md
+results/     one folder per machine: raw.jsonl (every job), control.jsonl (control job readings), results.json (scored)
 site/        the static results page, no build step
 ```
 
